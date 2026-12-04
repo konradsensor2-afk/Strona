@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spedytor HUB – wersja testowa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rzeczowe narzędzie dyspozytora pracującego po nocach – ciemne, spokojne, czytelne
+   IDEA: kabina ciągnika nocą: ciemny kokpit, podświetlone wskaźniki, odblaskowe pasy na naczepie
+   PICTURE: działające narzędzia; konfigurator zabudowy rysuje auto na żywo
+   COLOUR/TYPE: grafit #0e1116, błękit wskaźników #5b8cff, odblaskowy koral #ff7a45; Barlow Condensed + Barlow
+   LAYOUT: boczne menu na komputerze, pasek zakładek na telefonie; dokumenty jak białe kartki na ciemnym biurku */
+:root{color-scheme:dark;--bg:#0e1116;--p:#161a21;--p2:#1d222b;--line:#2a303b;--ink:#e9edf3;--mut:#9aa3b2;--blue:#5b8cff;--org:#ff7a45;--ok:#3ecf8e;--bad:#ff5d5d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,4vw,40px);margin-bottom:6px}
+h3{font-size:22px;margin:18px 0 8px}
+a{color:var(--blue)}
+.stripe{height:8px;background:repeating-linear-gradient(135deg,var(--org) 0 16px,#f4f4f4 16px 32px)}
+/* auth */
+#auth{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(1200px 600px at 80% -10%,#1b2a4d 0,transparent 60%),var(--bg)}
+.authbox{width:min(460px,100%);background:var(--p);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.authbox .in{padding:24px}
+.authbox h1{font-size:44px}
+.tabs{display:flex;gap:4px;margin:16px 0;flex-wrap:wrap}
+.tabs button{flex:1;background:var(--p2);color:var(--mut);border:1px solid var(--line);border-radius:8px;min-height:44px;font:600 15px Barlow,sans-serif;cursor:pointer}
+.tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.buy{background:var(--p2);border:1px dashed var(--org);border-radius:10px;padding:12px;margin-top:14px;font-size:15px}
+.err{color:var(--bad);min-height:1.5em;font-size:15px}
+/* shell */
+#app{display:none}
+#app.on{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+aside{background:var(--p);border-right:1px solid var(--line);padding:16px 10px;position:sticky;top:0;height:100vh;overflow-y:auto}
+aside h1{font-size:30px;padding:0 8px}
+aside .grp{font-size:13px;color:var(--mut);padding:14px 10px 4px}
+aside a{display:flex;align-items:center;min-height:40px;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:500}
+aside a:hover{background:var(--p2)}
+aside a.on{background:var(--blue);color:#fff}
+.bar0{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px max(3vw,16px);border-bottom:1px solid var(--line);background:var(--p)}
+.bar0 .sp{flex:1}
+.badge{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--p2);border:1px solid var(--line);white-space:nowrap}
+.badge.cloud{border-color:var(--ok);color:var(--ok)}.badge.demo{background:var(--org);color:#111;border-color:var(--org)}
+main{max-width:1240px;padding:clamp(18px,3vw,36px) max(3vw,16px) 70px}
+section{display:none}section.on{display:block}
+.lead{color:var(--mut);margin:0 0 18px;max-width:72ch}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.box{background:var(--p);border:1px solid var(--line);border-radius:12px;padding:16px}
+label{display:block;font-size:14px;color:var(--mut);font-weight:500}
+input,select,textarea{width:100%;font:16px Barlow,sans-serif;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:4px}
+input[type=color]{padding:4px;height:44px}
+input[type=checkbox]{width:22px;min-height:22px;margin:0;accent-color:var(--blue)}
+textarea{min-height:100px;resize:vertical}
+:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px}
+.chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px;min-height:36px}
+.btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:10px 16px;border-radius:8px;border:0;background:var(--blue);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.o{background:var(--org);color:#111}.btn.g{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.s{min-height:36px;padding:6px 10px;font-size:14px}
+.btn.w{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.ex{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:10px;padding:14px;background:var(--p)}
+.ex:hover{border-left-color:var(--org)}
+.ex b{font:700 22px "Barlow Condensed",sans-serif}
+.ex span{font-size:14px;color:var(--mut)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--p2);border:1px solid var(--line);color:var(--ink);white-space:nowrap}
+.tag.ok{background:var(--ok);border-color:var(--ok);color:#06210f}.tag.bad{background:var(--bad);border-color:var(--bad);color:#fff}.tag.org{background:var(--org);border-color:var(--org);color:#111}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--line);padding:8px 6px;white-space:nowrap}
+th[data-k]{cursor:pointer}
+td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.big{font:700 clamp(38px,6vw,60px)/1 "Barlow Condensed",sans-serif;color:var(--blue)}
+.kv{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:6px 0}
+.kv b{white-space:nowrap}
+.note{font-size:14px;color:var(--mut)}
+.meter{height:20px;background:var(--p2);border-radius:6px;overflow:hidden;margin:8px 0}
+.meter i{display:block;height:100%;background:var(--blue)}
+.meter.over i{background:var(--bad)}
+.timeline div{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.timeline b{white-space:nowrap}
+/* dokumenty – biała kartka */
+.doc{background:#fff;color:#111;border-radius:4px;padding:24px;font-size:14px;position:relative;overflow:hidden}
+.doc h3{margin-top:0;font-size:26px;border-bottom:3px solid #111;padding-bottom:6px}
+.doc table td,.doc table th{border:1px solid #bbb;padding:6px;color:#111}
+.doc table th{background:#f0f0f0;font-size:12px}
+.doc .lab{font-size:11px;color:#555;display:block}
+.doc .wm{position:absolute;inset:0;display:grid;place-items:center;font:700 120px "Barlow Condensed";color:rgba(255,90,40,.13);transform:rotate(-20deg);pointer-events:none}
+.cmr{display:grid;grid-template-columns:1fr 1fr;border:2px solid #c0261b}
+.cmr>div{border:1px solid #e09a94;padding:6px 8px;min-height:54px}
+.cmr .w{grid-column:1/-1}
+.cmr .no{font:700 12px Barlow;color:#c0261b;margin-right:4px}
+.cmr img{max-width:100%;height:60px;object-fit:contain;display:block}
+.sig{background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:none;width:100%;height:120px;display:block;cursor:crosshair}
+/* czat */
+.chat{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:12px}
+.clist button{display:block;width:100%;text-align:left;background:var(--p);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:6px;cursor:pointer;font:15px Barlow}
+.clist button.on{border-color:var(--blue);background:var(--p2)}
+.thread{background:var(--p);border:1px solid var(--line);border-radius:12px;padding:12px;height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:78%;padding:8px 12px;border-radius:12px;background:var(--p2);white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:#24408f}
+.msg small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px}
+#map{height:430px;border-radius:12px;border:1px solid var(--line);background:#10151d;overflow:hidden;position:relative}
+#map svg{width:100%;height:100%;display:block}
+.gframe{width:100%;height:240px;border:0;border-radius:8px;margin-top:8px;background:#fff}
+.fresh{animation:fl 3s ease-out}
+@keyframes fl{from{background:rgba(255,122,69,.35)}to{background:transparent}}
+.mine{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.vehsvg{width:100%;height:auto;background:linear-gradient(#141a24,#0e1116);border-radius:12px;border:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99;font-weight:600}
+.toast.on{opacity:1}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;z-index:50;padding:16px}
+.overlay.on{display:grid}
+.loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:60;font-size:18px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){.fresh{animation:none}}
+@media(max-width:900px){.mapgrid{grid-template-columns:minmax(0,1fr)}#map{height:340px}#app.on{grid-template-columns:minmax(0,1fr)}aside{position:sticky;top:0;height:auto;z-index:20;display:flex;gap:4px;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line)}aside h1,aside .grp{display:none}aside a{flex:none}.chat{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-size:12px}.stack td:empty{display:none}.stack td.n{text-align:start}.cmr{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media print{body *{visibility:hidden}.printing,.printing *{visibility:visible}.printing{position:absolute;left:0;top:0;width:100%}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="loading" id="loading">Uruchamianie Spedytor HUB…</div>
+
+<!-- ======= LOGOWANIE ======= -->
+<div id="auth" hidden>
+ <div class="authbox">
+  <div class="stripe"></div>
+  <div class="in">
+   <h1>Spedytor HUB</h1>
+   <p class="note" id="authSub">Wersja testowa – 5 dni pełnej wersji na tym komputerze. Załóż konto i działaj na swoich danych.</p>
+   <div id="authFull">
+    <div class="tabs"><button data-at="login" class="on">Logowanie</button><button data-at="reg">Załóż konto</button><button data-at="reset">Nie pamiętam hasła</button></div>
+    <form id="fLogin">
+     <label>Login<input id="li_l" autocomplete="username" required></label>
+     <label style="margin-top:8px">Hasło<input id="li_p" type="password" autocomplete="current-password" required></label>
+     <p class="err" id="li_e"></p>
+     <button class="btn w">Zaloguj</button>
+    </form>
+    <form id="fReg" hidden>
+     <input id="rg_c" type="hidden" value="">
+     <label>Nazwa firmy<input id="rg_f" required></label>
+     <div class="f" style="margin-top:8px"><label>Login<input id="rg_l" required autocomplete="username"></label><label>E-mail<input id="rg_m" type="email"></label></div>
+     <div class="f" style="margin-top:8px"><label>Hasło (min. 6 znaków)<input id="rg_p" type="password" required autocomplete="new-password"></label><label>Powtórz hasło<input id="rg_p2" type="password" required autocomplete="new-password"></label></div>
+     <p class="err" id="rg_e"></p>
+     <button class="btn w">Załóż konto</button>
+     <div class="buy" id="buyBox"></div>
+    </form>
+    <form id="fReset" hidden>
+     <p class="note" style="margin-top:0">Podaj login i kod tego komputera (widać go w okienku aktywacji i w Ustawieniach) – ustawisz nowe hasło.</p>
+     <label>Login<input id="rs_l" required></label>
+     <label style="margin-top:8px">Kod komputera<input id="rs_c" required autocomplete="off" placeholder="XXXX-XXXX-XXXX"></label>
+     <label style="margin-top:8px">Nowe hasło<input id="rs_p" type="password" required autocomplete="new-password"></label>
+     <p class="err" id="rs_e"></p>
+     <button class="btn w">Ustaw nowe hasło</button>
+    </form>
+   </div>
+   <div id="authDemo" hidden>
+    <p style="margin:18px 0 8px">To jest <b>wersja demo</b>. Możesz sprawdzić wszystkie funkcje na przykładowych danych. Zmiany nie są zapisywane – po odświeżeniu strony wszystko wraca do stanu początkowego.</p>
+    <button class="btn o w" id="demoGo">Wejdź do wersji demo</button>
+    <div class="buy" id="buyBoxD"></div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<!-- ======= APLIKACJA ======= -->
+<div id="app">
+ <aside id="nav">
+  <h1>Spedytor HUB</h1>
+  <div class="grp">Giełdy</div>
+  <a href="#moje-gieldy">Moje giełdy – ładunki</a><a href="#oferty">Tablica ofert</a><a href="#szukaj-przewoznika">Szukaj przewoźnika – na żywo</a><a href="#gieldy">Wszystkie giełdy</a>
+  <div class="grp">Narzędzia</div>
+  <a href="#fracht">Kalkulator frachtu</a><a href="#ldm">Ładunek / LDM</a><a href="#czas">Czas jazdy i ETA</a>
+  <div class="grp">Flota</div>
+  <a href="#auta">Auta</a><a href="#naczepy">Naczepy</a><a href="#zabudowy">Zabudowy</a>
+  <div class="grp">Kontakty</div>
+  <a href="#klienci">Klienci i czat</a><a href="#przewoznicy">Przewoźnicy</a>
+  <div class="grp">Dokumenty</div>
+  <a href="#zlecenie">Zlecenie</a><a href="#zlecenia">Moje zlecenia</a><a href="#faktury">Faktury</a><a href="#ecmr">e-CMR</a><a href="#dokumenty">Archiwum dokumentów</a>
+  <div class="grp">Konto</div>
+  <a href="#ustawienia">Ustawienia</a>
+ </aside>
+ <div>
+  <div class="stripe"></div>
+  <div class="bar0"><b id="who"></b><span class="badge" id="store"></span><span class="sp"></span><button class="btn o s" id="buyTop" hidden>Kup pełną wersję</button><button class="btn g s" id="logout">Wyloguj</button></div>
+  <main>
+
+<!-- MOJE GIEŁDY -->
+<section id="s-moje-gieldy">
+ <h2>Moje giełdy – wszystkie ładunki w jednym oknie</h2>
+ <div class="box" id="liveBar" style="border-color:var(--org);margin-bottom:14px"><div class="row" style="margin:0"><span id="liveInfo"></span><span style="flex:1"></span><label class="chk" style="color:var(--mut)">Odświeżanie <select id="refSel" style="width:auto;min-height:36px;margin:0;padding:4px 8px"><option value="10">co 10 s</option><option value="20">co 20 s</option><option value="30">co 30 s</option><option value="40">co 40 s</option><option value="60">co 1 min</option><option value="120">co 2 min</option><option value="300">co 5 min</option><option value="0">wyłączone</option></select></label><button class="btn s" id="refNow">Odśwież teraz</button><button class="btn g s" id="liveBtn" hidden>Zatrzymaj giełdę</button></div>
+  <p class="note" style="margin:8px 0 0" id="liveNote"></p></div>
+ <p class="lead">Podepnij do 6 giełd. Logujesz się na giełdzie swoim kontem (przycisk otwiera ją w nowej karcie), kopiujesz listę ładunków i wklejasz tutaj – program sam rozpozna kolumny, zapamięta ustawienia i scali ładunki ze wszystkich giełd w jedną listę.</p>
+ <div class="grid g3" id="slots"></div>
+ <div class="box" id="pasteBox" hidden style="margin-top:12px">
+  <h3 style="margin-top:0" id="pasteTitle">Wklej ładunki</h3>
+  <p class="note">Na giełdzie zaznacz listę ładunków (myszką albo Ctrl+A w tabeli), skopiuj Ctrl+C i wklej tutaj Ctrl+V. Działa też plik CSV lub eksport do Excela.</p>
+  <textarea id="pasteTxt" style="min-height:140px" placeholder="Wklej tutaj skopiowaną tabelę ładunków…"></textarea>
+  <div id="mapBox"></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="pasteRepl" checked> usuń poprzednie ładunki z tej giełdy</label></div>
+  <div class="row"><button class="btn" id="pasteGo">Dodaj ładunki</button><button class="btn g" id="pasteCancel">Zamknij</button></div>
+ </div>
+ <div class="box" id="mineBox" hidden style="margin-top:14px;border-color:var(--ok)"><h3 style="margin-top:0">Moje zabrane ładunki</h3><div class="row note" id="mineStats" style="margin-top:0"></div><div id="mineList"></div></div>
+ <div class="mapgrid" style="margin-top:14px">
+  <div id="map" role="img" aria-label="Mapa tras ładunków"></div>
+  <div class="box" id="mapInfo"><b>Mapa tras</b><p class="note">Kliknij „Mapa” przy ładunku, żeby zobaczyć jego trasę, dystans i otworzyć ją w Google Maps.</p></div>
+ </div>
+ <div class="row" style="margin-top:18px">
+  <input id="mg_q" placeholder="Szukaj w ładunkach…" style="max-width:260px;margin:0">
+  <input id="mg_from" placeholder="Kraj załadunku, np. PL" style="max-width:190px;margin:0">
+  <input id="mg_to" placeholder="Kraj rozładunku, np. DE" style="max-width:190px;margin:0">
+  <input id="mg_min" type="number" step="0.05" placeholder="Min. €/km" style="max-width:130px;margin:0">
+  <select id="mg_sort" style="max-width:190px;margin:0"><option value="new">Najnowsze</option><option value="ppk">Najlepsza €/km</option><option value="price">Najwyższa stawka</option><option value="d1">Data załadunku</option></select>
+ </div>
+ <div class="row note" id="mgStats"></div>
+ <div class="box" style="padding:0;max-height:70vh;overflow:auto"><table class="stack" id="mgTab"><thead><tr><th>Giełda</th><th>Załadunek</th><th>Rozładunek</th><th class="n">km</th><th>Ładunek</th><th class="n">Stawka</th><th class="n">€/km</th><th>Kontakt</th><th></th></tr></thead><tbody></tbody></table></div>
+ <p class="note">Dlaczego wklejanie, a nie automat: giełdy nie pozwalają osadzać się na obcych stronach ani pobierać ofert bez ich oficjalnego, płatnego API. Program nie przechowuje haseł do giełd – logujesz się zawsze na stronie giełdy.</p>
+</section>
+
+<!-- OFERTY -->
+<section id="s-oferty">
+ <h2>Tablica ofert ze wszystkich giełd</h2>
+ <p class="lead">Ładunki i auta z różnych giełd w jednej liście. Dodaj ofertę ręcznie albo wklej kilka naraz z CSV. Stawka za km liczy się sama.</p>
+ <div class="row">
+  <input id="q" placeholder="Szukaj: miasto, kraj, giełda, kontakt…" style="max-width:320px;margin:0">
+  <select id="fSrc" style="max-width:200px;margin:0"></select>
+  <select id="fSt" style="max-width:170px;margin:0"><option value="">Każdy status</option><option>Nowa</option><option>Negocjacje</option><option>Przyjęta</option><option>Odrzucona</option></select>
+  <button class="btn o" id="addOff">+ Dodaj ofertę</button><button class="btn g" id="impBtn">Import CSV</button>
+ </div>
+ <div class="box" id="offForm" hidden><h3 style="margin-top:0" id="offTitle">Nowa oferta</h3><div class="f" id="offFields"></div>
+  <div class="row"><button class="btn" id="saveOff">Zapisz ofertę</button><button class="btn g" id="cancelOff">Anuluj</button></div></div>
+ <div class="box" id="impForm" hidden><h3 style="margin-top:0">Import z CSV / Excela</h3>
+  <p class="note">Jedna oferta w linii, kolumny oddzielone średnikiem lub tabulatorem:<br><code>giełda;skąd;dokąd;data załadunku;km;waga t;LDM;pojazd;stawka;waluta;kontakt</code></p>
+  <textarea id="impTxt" placeholder="Trans.eu;PL Poznań;DE Berlin;2026-12-04;270;12;6.8;Plandeka 13,6;450;EUR;Firma X, 600 100 200"></textarea>
+  <div class="row"><button class="btn" id="doImp">Importuj</button><button class="btn g" id="cancelImp">Zamknij</button></div></div>
+ <div class="row note" id="offStats"></div>
+ <div class="scroll"><table class="stack" id="offTab"><thead><tr><th data-k="src">Giełda</th><th data-k="from">Załadunek</th><th data-k="to">Rozładunek</th><th data-k="km" class="n">km</th><th>Ładunek</th><th data-k="price" class="n">Stawka</th><th data-k="ppk" class="n">€/km</th><th>Kontakt</th><th data-k="st">Status</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<!-- SZUKAJ PRZEWOŹNIKA -->
+<section id="s-szukaj-przewoznika">
+ <h2>Szukaj przewoźnika – wolne auta na żywo</h2>
+ <p class="lead">Wpisz miejsce załadunku – zobaczysz wolne auta najbliżej, od najbliższego. Lista odświeża się razem z giełdą. Zapytaj przewoźnika o cenę, a gdy się zgodzi, jednym kliknięciem zrobisz zlecenie.</p>
+ <div class="box"><div class="f">
+  <label>Załadunek (miasto)<input id="sp_from" placeholder="np. Poznań"></label>
+  <label>Rozładunek (miasto)<input id="sp_to" placeholder="np. Berlin"></label>
+  <label>Promień<select id="sp_r"><option value="50">do 50 km</option><option value="100">do 100 km</option><option value="200" selected>do 200 km</option><option value="400">do 400 km</option><option value="0">bez limitu</option></select></label>
+  <label>Pojazd<select id="sp_v"><option value="">dowolny</option><option>Plandeka</option><option>Mega</option><option>Chłodnia</option><option>Bus</option><option>Solówka</option><option>Platforma</option><option>Zestaw</option></select></label>
+  <label>Min. ocena<select id="sp_min"><option value="0">każda</option><option value="4">od 4 ★</option><option value="5">5 ★</option></select></label>
+ </div>
+ <div class="row"><label class="chk"><input type="checkbox" id="sp_ocp" checked> tylko z ważnym OCP</label><span class="note" id="spInfo"></span></div></div>
+ <div class="box" id="spPasteBox" hidden style="margin-top:12px"><h3 style="margin-top:0">Wklej wolne auta z giełdy</h3>
+  <p class="note">Jedno auto w linii, kolumny oddzielone średnikiem lub tabulatorem:<br><code>firma;miasto;pojazd;dostępny od;kierunek;telefon;NIP</code></p>
+  <textarea id="spPaste" placeholder="Trans-Kowal;Poznań;Plandeka 13,6;2026-12-03;DE;600100200;1234567890"></textarea>
+  <div class="row"><button class="btn" id="spPasteGo">Dodaj auta</button><button class="btn g" id="spPasteX">Zamknij</button></div></div>
+ <div class="row"><button class="btn g s" id="spPasteBtn">Wklej wolne auta z giełdy</button></div>
+ <div class="box" id="askBox" hidden style="margin-top:12px;border-color:var(--org)"><h3 style="margin-top:0" id="askTitle"></h3><div class="f">
+  <label>Trasa<input id="ask_route"></label><label>Data załadunku<input id="ask_d" type="date"></label><label>Proponowana cena EUR<input id="ask_p" type="number"></label></div>
+  <label style="margin-top:8px">Wiadomość<textarea id="ask_msg" style="min-height:80px"></textarea></label>
+  <div class="row"><button class="btn o" id="askGo">Wyślij zapytanie</button><a class="btn g" id="askWa" target="_blank" rel="noopener">WhatsApp</a><a class="btn g" id="askMail">E-mail</a><button class="btn g" id="askX">Anuluj</button></div></div>
+ <div class="box" id="asksBox" hidden style="margin-top:12px"><h3 style="margin-top:0">Moje zapytania</h3><div id="asksList"></div></div>
+ <div class="scroll" style="margin-top:12px"><table class="stack" id="spTab"><thead><tr><th>Przewoźnik</th><th>Auto stoi w</th><th class="n">Odległość</th><th>Pojazd</th><th>Dostępny</th><th>Kierunek</th><th>OCP</th><th></th></tr></thead><tbody></tbody></table></div>
+ <p class="note">Weryfikacja firmy: <a href="https://www.podatki.gov.pl/wykaz-podatnikow-vat-wyszukiwarka" target="_blank" rel="noopener">Biała lista VAT ↗</a> · <a href="https://ec.europa.eu/taxation_customs/vies/" target="_blank" rel="noopener">VIES – NIP UE ↗</a> · <a href="https://aplikacja.ceidg.gov.pl/ceidg/ceidg.public.ui/search.aspx" target="_blank" rel="noopener">CEIDG ↗</a></p>
+ <p class="note" id="spNote"></p>
+</section>
+
+<!-- GIEŁDY -->
+<section id="s-gieldy">
+ <h2>Giełdy transportowe</h2>
+ <p class="lead">Wpisz trasę raz – skopiujesz gotowe zapytanie, a każdą giełdę otworzysz jednym kliknięciem. Znalezione oferty dodawaj do Tablicy ofert.</p>
+ <div class="box"><div class="f">
+  <label>Skąd<input id="g_from" placeholder="PL Warszawa"></label><label>Dokąd<input id="g_to" placeholder="FR Lyon"></label>
+  <label>Data<input id="g_d" type="date"></label><label>Pojazd<input id="g_veh" placeholder="Plandeka 13,6"></label><label>Waga / LDM<input id="g_w" placeholder="24 t / 13,6 LDM"></label></div>
+  <div class="row"><button class="btn o" id="gCopy">Kopiuj zapytanie</button><span class="note" id="gPrev"></span></div></div>
+ <div class="row"><select id="gReg" style="max-width:240px;margin:0"><option value="">Wszystkie regiony</option><option>Europa</option><option>Europa Wschodnia</option><option>Europa Zachodnia</option><option>USA</option></select><label class="chk"><input type="checkbox" id="gFree"> tylko z darmowym kontem</label></div>
+ <div class="grid g3" id="exList"></div>
+ <p class="note">Automatyczne pobieranie ofert z giełd wymaga płatnego dostępu API (mają je m.in. Trans.eu i TIMOCOM) i własnego serwera. Warunki darmowych kont zmieniają się – sprawdzaj je na stronie giełdy.</p>
+</section>
+
+<!-- FRACHT -->
+<section id="s-fracht">
+ <h2>Kalkulator frachtu</h2>
+ <p class="lead">Koszt kursu, cena dla klienta i Twój zarobek na różnicy stawek.</p>
+ <div class="grid g2">
+  <div class="box"><div class="f" id="calcFields"></div><h3>Zarobek na zleceniu</h3><div class="f"><label>Stawka od klienta EUR<input id="c_cli" type="number" value="1650"></label><label>Stawka przewoźnika EUR<input id="c_car" type="number" value="1450"></label></div></div>
+  <div class="box"><span class="note">Proponowana cena dla klienta</span><div class="big" id="r_price">–</div><div id="r_list" style="margin-top:12px"></div><h3>Zarobek spedytora</h3><div id="r_marg"></div><p class="note" id="r_rate"></p></div>
+ </div>
+</section>
+
+<!-- LDM -->
+<section id="s-ldm">
+ <h2>Ładunek, palety i LDM</h2>
+ <p class="lead">Ile metrów naczepy zajmie towar i czy zmieści się w aucie.</p>
+ <div class="grid g2">
+  <div class="box"><div class="f">
+   <label>Paleta<select id="l_p"><option value="1.2x0.8">EUR 120×80</option><option value="1.2x1.0">Przemysłowa 120×100</option><option value="1.2x1.2">120×120</option><option value="0.8x0.6">Półpaleta 80×60</option></select></label>
+   <label>Ilość palet<input id="l_n" type="number" value="22" min="0"></label>
+   <label>Piętrowanie<select id="l_s"><option value="1">Nie</option><option value="2">Na 2</option><option value="3">Na 3</option></select></label>
+   <label>Waga 1 palety kg<input id="l_w" type="number" value="600"></label>
+   <label>Pojazd<select id="l_v"><option value="13.6|24">Naczepa 13,6 m / 24 t</option><option value="13.6|22">Mega 13,6 m / 22 t</option><option value="13.3|21">Chłodnia 13,3 m / 21 t</option><option value="8.5|9">Solówka 18 t – 8,5 m / 9 t</option><option value="7.2|5">Solówka 12 t – 7,2 m / 5 t</option><option value="4.85|1">Bus 10 EP – 4,85 m / 1 t</option></select></label></div>
+   <p class="note">LDM = (długość × szerokość palety ÷ 2,4) × ilość ÷ piętrowanie. Szerokość naczepy 2,4 m.</p></div>
+  <div class="box"><span class="note">Metry ładowne</span><div class="big" id="l_res">–</div><div id="l_out"></div></div>
+ </div>
+</section>
+
+<!-- CZAS -->
+<section id="s-czas">
+ <h2>Czas jazdy kierowcy i przyjazd</h2>
+ <p class="lead">Plan trasy z przerwami według rozporządzenia 561/2006: 45 min przerwy po 4,5 h jazdy, do 9 h jazdy dziennie (10 h dwa razy w tygodniu), 11 h odpoczynku dobowego.</p>
+ <div class="grid g2">
+  <div class="box"><div class="f">
+   <label>Dystans km<input id="t_km" type="number" value="1350"></label><label>Średnia prędkość km/h<input id="t_v" type="number" value="68"></label>
+   <label>Start<input id="t_start" type="datetime-local"></label><label>Dzienny limit<select id="t_lim"><option value="9">9 h</option><option value="10">10 h (wydłużony)</option></select></label>
+   <label>Załadunek h<input id="t_load" type="number" step="0.5" value="1"></label></div></div>
+  <div class="box"><span class="note">Przewidywany przyjazd</span><div class="big" id="t_eta" style="font-size:clamp(28px,5vw,42px)">–</div><div id="t_sum" class="note"></div><div class="timeline" id="t_tl" style="margin-top:10px"></div></div>
+ </div>
+</section>
+
+<!-- AUTA -->
+<section id="s-auta">
+ <h2>Auta – od busa do ciężarówki</h2>
+ <p class="lead">Twoja flota w jednym miejscu: kto jeździ, gdzie jest auto, kiedy przegląd i OC. Program ostrzega 30 dni przed terminem.</p>
+ <h3>Rodzaje aut</h3>
+ <div class="scroll"><table class="stack" id="vtTab"><thead><tr><th>Rodzaj</th><th>Wymiary paki (dł × szer × wys)</th><th>Ładowność</th><th>Palety EUR</th></tr></thead><tbody></tbody></table></div>
+ <p class="note">Wartości orientacyjne – zależą od marki i zabudowy.</p>
+ <h3>Moje auta</h3>
+ <div class="box"><div class="f" id="aFields"></div><div class="row"><button class="btn" id="a_save">Zapisz auto</button><button class="btn g" id="a_clear">Wyczyść</button><input id="a_q" placeholder="Szukaj auta…" style="max-width:260px;margin:0"></div></div>
+ <div class="row note" id="aStats"></div>
+ <div class="scroll"><table class="stack" id="aTab"><thead><tr><th>Rejestracja</th><th>Rodzaj / marka</th><th>Kierowca</th><th>Zabudowa</th><th>Przegląd</th><th>OC</th><th>Status</th><th>Lokalizacja</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<!-- NACZEPY -->
+<section id="s-naczepy">
+ <h2>Naczepy</h2>
+ <p class="lead">Rodzaje naczep z zastosowaniem i parametrami oraz lista Twoich naczep z terminami przeglądów.</p>
+ <div class="grid g3" id="trCat"></div>
+ <h3>Moje naczepy</h3>
+ <div class="box"><div class="f" id="nFields"></div><div class="row"><button class="btn" id="n_save">Zapisz naczepę</button><button class="btn g" id="n_clear">Wyczyść</button></div></div>
+ <div class="scroll"><table class="stack" id="nTab"><thead><tr><th>Rejestracja</th><th>Rodzaj</th><th>Wymiary / ładowność</th><th>Wyposażenie</th><th>Przegląd</th><th>Połączona z autem</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<!-- ZABUDOWY -->
+<section id="s-zabudowy">
+ <h2>Zabudowy – konfigurator</h2>
+ <p class="lead">Wybierz podwozie, rodzaj zabudowy, wymiary, kolory i wyposażenie. Rysunek zmienia się na żywo, a program liczy objętość i ilość palet.</p>
+ <div class="grid g2">
+  <div class="box">
+   <div class="f" id="zFields"></div>
+   <h3>Wyposażenie</h3>
+   <div class="grid g3" id="zOpts" style="gap:2px"></div>
+   <div class="row"><button class="btn" id="z_save">Zapisz zabudowę</button><button class="btn g" id="z_reset">Od nowa</button></div>
+  </div>
+  <div>
+   <div id="zSvg"></div>
+   <div class="box" style="margin-top:12px"><div class="grid g3" id="zSpec"></div></div>
+  </div>
+ </div>
+ <h3>Zapisane zabudowy</h3>
+ <div class="scroll"><table class="stack" id="zbTab"><thead><tr><th>Nazwa</th><th>Podwozie</th><th>Zabudowa</th><th>Wymiary</th><th class="n">m³</th><th class="n">EP</th><th>Wyposażenie</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<!-- KLIENCI I CZAT -->
+<section id="s-klienci">
+ <h2>Klienci i czat</h2>
+ <p class="lead">Historia rozmów z każdym klientem. Wiadomość wyślesz jednym kliknięciem przez WhatsApp, SMS lub e-mail, a odpowiedź klienta dopiszesz do rozmowy.</p>
+ <div class="chat">
+  <div>
+   <button class="btn o w" id="k_new">+ Nowy klient</button>
+   <input id="k_q" placeholder="Szukaj klienta…" style="margin:8px 0">
+   <div class="clist" id="kList"></div>
+  </div>
+  <div>
+   <div class="box" id="kForm" hidden><h3 style="margin-top:0">Dane klienta</h3><div class="f" id="kFields"></div><div class="row"><button class="btn" id="k_save">Zapisz klienta</button><button class="btn g" id="k_cancel">Anuluj</button><button class="btn g" id="k_del">Usuń klienta</button></div></div>
+   <div id="kChat">
+    <div class="row" style="margin-top:0"><b id="kName" style="font-size:20px"></b><span class="note" id="kInfo"></span><span style="flex:1"></span><button class="btn g s" id="k_edit">Edytuj dane</button></div>
+    <div class="thread" id="thread"></div>
+    <div class="row"><select id="k_tpl" style="max-width:260px;margin:0"><option value="">Szablon wiadomości…</option></select><label class="chk"><input type="checkbox" id="k_them"> wiadomość od klienta</label></div>
+    <textarea id="k_msg" placeholder="Napisz wiadomość…" style="min-height:80px"></textarea>
+    <div class="row"><button class="btn" id="k_send">Dodaj do rozmowy</button><a class="btn o" id="k_wa" target="_blank" rel="noopener">Wyślij WhatsApp</a><a class="btn g" id="k_sms">SMS</a><a class="btn g" id="k_mail">E-mail</a><button class="btn g" id="k_copy">Kopiuj</button></div>
+    <p class="note" id="k_hint"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- PRZEWOŹNICY -->
+<section id="s-przewoznicy">
+ <h2>Baza przewoźników</h2>
+ <p class="lead">Sprawdzeni przewoźnicy z NIP, kontaktem i ważnością polisy OCP. Ostrzeżenie, gdy polisa wygasła lub kończy się w ciągu 30 dni.</p>
+ <div class="box"><div class="f" id="pFields"></div><div class="row"><button class="btn" id="p_save">Zapisz przewoźnika</button><input id="p_q" placeholder="Szukaj w bazie…" style="max-width:300px;margin:0"></div></div>
+ <div class="scroll"><table class="stack" id="pTab"><thead><tr><th>Firma</th><th>NIP</th><th>Kontakt</th><th>Kierunki / flota</th><th>OCP</th><th>Ocena</th><th>Uwagi</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<!-- ZLECENIE -->
+<section id="s-zlecenie">
+ <h2>Zlecenie transportowe</h2>
+ <p class="lead">Wypełnij pola – po prawej od razu widać gotowe zlecenie. Z zapisanego zlecenia zrobisz fakturę i e-CMR.</p>
+ <div class="grid g2">
+  <div class="box"><div class="f" id="zlFields"></div><label style="margin-top:10px">Warunki i uwagi<textarea id="z_cond"></textarea></label>
+   <div class="row"><button class="btn" id="z_save2">Zapisz zlecenie</button><button class="btn o" id="z_copy">Kopiuj tekst</button><button class="btn g" id="z_print">Drukuj</button><button class="btn g" id="z_new">Nowe puste</button></div></div>
+  <div class="doc" id="z_doc"></div>
+ </div>
+ <datalist id="carList"></datalist><datalist id="cliList"></datalist><datalist id="vehList"></datalist>
+</section>
+
+<!-- MOJE ZLECENIA -->
+<section id="s-zlecenia">
+ <h2>Moje zlecenia</h2>
+ <p class="lead">Status każdego kursu i termin płatności. Przeterminowane płatności są na czerwono.</p>
+ <div class="row note" id="zStats"></div>
+ <div class="scroll"><table class="stack" id="zTab"><thead><tr><th>Numer</th><th>Trasa</th><th>Klient / przewoźnik</th><th>Załadunek</th><th class="n">Fracht</th><th>Status</th><th>Płatność do</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<!-- FAKTURY -->
+<section id="s-faktury">
+ <h2>Faktury</h2>
+ <p class="lead">Wystawiasz fakturę ręcznie albo z zapisanego zlecenia. Kwota słownie, VAT i przeliczenie EUR na PLN liczą się same.</p>
+ <div class="box" style="border-color:var(--org)"><b>KSeF:</b> od 1 kwietnia 2026 r. większość firm w Polsce musi wystawiać faktury B2B w Krajowym Systemie e-Faktur (od 1 lutego 2026 r. – największe firmy). Faktura z tego programu to wizualizacja / dokument pomocniczy – fakturę B2B wyślij do KSeF w aplikacji Ministerstwa Finansów lub programie księgowym zintegrowanym z KSeF.</div>
+ <div class="grid g2" style="margin-top:12px">
+  <div class="box">
+   <div class="f" id="fvFields"></div>
+   <h3>Pozycje</h3>
+   <div id="fvItems"></div>
+   <div class="row"><button class="btn g s" id="fv_add">+ Pozycja</button><label class="chk"><input type="checkbox" id="fv_rc"> odwrotne obciążenie</label></div>
+   <label>Uwagi<textarea id="fv_note" style="min-height:60px"></textarea></label>
+   <div class="row"><button class="btn" id="fv_save">Zapisz fakturę</button><button class="btn g" id="fv_print">Drukuj</button><button class="btn g" id="fv_new">Nowa</button></div>
+  </div>
+  <div class="doc" id="fv_doc"></div>
+ </div>
+ <h3>Wystawione faktury</h3>
+ <div class="row note" id="fvStats"></div>
+ <div class="scroll"><table class="stack" id="fvTab"><thead><tr><th>Numer</th><th>Data</th><th>Nabywca</th><th class="n">Brutto</th><th>Termin</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<!-- E-CMR -->
+<section id="s-ecmr">
+ <h2>e-CMR – elektroniczny list przewozowy</h2>
+ <p class="lead">List CMR wypełniony na ekranie i podpisany palcem lub myszką przez nadawcę, przewoźnika i odbiorcę. Każdy podpis zapisuje się z datą i godziną.</p>
+ <div class="box" style="border-color:var(--org)">Prawnie wiążący e-CMR (Protokół dodatkowy do Konwencji CMR) wystawia się przez certyfikowaną platformę e-CMR. Ten list służy do przygotowania danych, podglądu, podpisów i archiwum – w razie potrzeby wydrukuj go jako zwykły CMR.</div>
+ <div class="row"><select id="cm_from" style="max-width:300px;margin:0"><option value="">Wypełnij ze zlecenia…</option></select><button class="btn g" id="cm_new">Nowy CMR</button></div>
+ <div class="grid g2">
+  <div class="box">
+   <div class="f" id="cmFields"></div>
+   <h3>Podpisy</h3>
+   <div class="grid g3" id="sigs"></div>
+   <div class="row"><button class="btn" id="cm_save">Zapisz CMR</button><button class="btn g" id="cm_print">Drukuj</button></div>
+  </div>
+  <div class="doc" id="cm_doc"></div>
+ </div>
+ <h3>Archiwum CMR</h3>
+ <div class="scroll"><table class="stack" id="cmTab"><thead><tr><th>Numer</th><th>Trasa</th><th>Pojazd</th><th>Data</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<!-- ARCHIWUM DOKUMENTÓW -->
+<section id="s-dokumenty">
+ <h2>Archiwum dokumentów</h2>
+ <p class="lead">Skany i zdjęcia CMR, polisy OCP, licencje, dowody rejestracyjne, umowy – wszystko w jednym miejscu, przypisane do zlecenia, auta albo firmy. Program przypomni o kończących się polisach i licencjach. Wystawione zlecenia, faktury i CMR trafiają tu automatycznie.</p>
+ <div class="box">
+  <div id="drop" style="border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;cursor:pointer">
+   <b style="font-size:18px">Przeciągnij pliki tutaj albo kliknij, aby wybrać</b><br><span class="note">PDF, zdjęcia, skany – do 20 MB na plik</span>
+   <input type="file" id="dFile" multiple accept="image/*,application/pdf,.txt,.csv" hidden>
+  </div>
+  <div class="f" style="margin-top:10px" id="dFields"></div>
+  <p class="note" id="dWhere"></p>
+ </div>
+ <div class="row"><input id="d_q" placeholder="Szukaj dokumentu…" style="max-width:280px;margin:0"><select id="d_cf" style="max-width:220px;margin:0"></select><label class="chk"><input type="checkbox" id="d_gen" checked> pokaż wystawione w programie</label></div>
+ <div class="row note" id="dStats"></div>
+ <datalist id="linkList"></datalist>
+ <div class="scroll"><table class="stack" id="dTab"><thead><tr><th></th><th>Dokument</th><th>Rodzaj</th><th>Dotyczy</th><th>Dodano</th><th>Ważny do</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<!-- USTAWIENIA -->
+<section id="s-ustawienia">
+ <h2>Ustawienia</h2>
+ <p class="lead">Dane Twojej firmy trafiają do zleceń, faktur i CMR.</p>
+ <div class="grid g2">
+  <div class="box"><div class="f" id="uFields"></div><label style="margin-top:10px">Standardowe warunki zlecenia<textarea id="u_cond"></textarea></label><div class="row"><button class="btn" id="u_save">Zapisz ustawienia</button></div></div>
+  <div class="box">
+   <h3 style="margin-top:0">Licencja</h3><p class="note" id="u_lic"></p><h3>Zapis danych</h3>
+   <p id="u_store"></p>
+   <h3>Odświeżanie giełd</h3>
+   <label>Okno „Moje giełdy” odświeża się<select id="u_ref"><option value="10">co 10 s</option><option value="20">co 20 s</option><option value="30">co 30 s</option><option value="40">co 40 s</option><option value="60">co 1 min</option><option value="120">co 2 min</option><option value="300">co 5 min</option><option value="0">wyłączone</option></select></label>
+   <div id="apiBox"><h3>Serwer giełd (API)</h3>
+   <p class="note">Adres Twojego serwera w Cloudflare i klucz HUB_KEY. Gdy są wpisane, nowe ładunki i wolne auta wpadają same przy każdym odświeżeniu. Działa w pliku otwartym w Chrome.</p>
+   <div class="f"><label>Adres serwera<input id="api_url" placeholder="https://spedytor-hub.twoja-nazwa.workers.dev" autocomplete="off"></label><label>Klucz HUB_KEY<input id="api_key" type="password" autocomplete="off"></label></div>
+   <div class="row"><button class="btn" id="api_save">Zapisz i sprawdź połączenie</button><button class="btn g" id="api_off">Odłącz</button></div>
+   <div id="api_stat" class="note"></div></div>
+   <h3>Automatyczne kopie</h3>
+   <p class="note">Program sam robi kopię wszystkich danych raz dziennie przy pierwszym logowaniu i trzyma 14 ostatnich. W razie pomyłki przywrócisz stan z wybranego dnia.</p>
+   <div id="snapList"></div>
+   <div class="row"><button class="btn g s" id="snapNow">Zrób kopię teraz</button></div>
+   <h3>Kopia ręczna</h3>
+   <div class="row"><button class="btn o" id="b_exp">Kopiuj wszystkie dane</button></div>
+   <label>Wklej kopię, aby przywrócić<textarea id="b_txt"></textarea></label>
+   <div class="row"><button class="btn g" id="b_imp">Przywróć z kopii</button></div>
+   <h3>Zmiana hasła</h3>
+   <div class="f"><label>Obecne hasło<input id="pw_o" type="password" autocomplete="current-password"></label><label>Nowe hasło<input id="pw_n" type="password" autocomplete="new-password"></label></div>
+   <div class="row"><button class="btn g" id="pw_save">Zmień hasło</button></div>
+  </div>
+ </div>
+</section>
+  </main>
+ </div>
+</div>
+
+<div class="overlay" id="buyOv"><div class="authbox"><div class="stripe"></div><div class="in"><h1 style="font-size:34px">Pełna wersja</h1><div id="buyOvTxt"></div><div class="row"><button class="btn g w" id="buyClose">Zamknij</button></div></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* CD-KEY \u2013 zabezpieczenie programu kluczem na jeden komputer (Szewc Konrad, tel. 731 263 588)
+   U\u017Cycie:  <script src="cdkey.js"><\/script>
+            <script>CDKEY.start({produkt:"OBD2", nazwa:"Diagnostyka OBD2"})<\/script>        */
+(function(){
+"use strict";
+const API={u:"https://asuczudczefjjrubjxzh.supabase.co",k:"sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85"};
+const KONTAKT={firma:"Szewc Konrad",tel:"731 263 588",wa:"48731263588"};
+const ALF="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",DNI_SPR=3;
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return new Uint8Array(b)}
+function gpu(){try{const c=document.createElement("canvas").getContext("webgl");const e=c&&c.getExtension("WEBGL_debug_renderer_info");return e?c.getParameter(e.UNMASKED_RENDERER_WEBGL):""}catch(e){return""}}
+async function kodKomputera(){let z=ls.get("cdkey_kod");if(z&&/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(z))return z;
+ const n=navigator,s=screen;const odcisk=[n.platform,n.hardwareConcurrency,n.deviceMemory,s.width+"x"+s.height,s.colorDepth,Intl.DateTimeFormat().resolvedOptions().timeZone,n.language,gpu()].join("|");
+ const h=await sha("CDKEY|"+odcisk);let k="";for(let i=0;i<12;i++){if(i&&i%4===0)k+="-";k+=ALF[h[i]%32]}ls.set("cdkey_kod",k);return k}
+async function sprawdz(produkt,kod,klucz){const r=await fetch(API.u+"/rest/v1/rpc/cd_sprawdz",{method:"POST",cache:"no-store",headers:{apikey:API.k,"Content-Type":"application/json"},body:JSON.stringify({p_produkt:produkt,p_kod:kod,p_klucz:klucz})});
+ if(!r.ok)throw new Error("serwer "+r.status);return r.json()}
+function okno(o,kod,blad){let el=document.getElementById("cdkey-okno");if(!el){el=document.createElement("div");el.id="cdkey-okno";document.documentElement.appendChild(el)}
+ const wa="https://wa.me/"+KONTAKT.wa+"?text="+encodeURIComponent(`Dzie\u0144 dobry, prosz\u0119 o klucz do programu ${o.nazwa||o.produkt}. Kod komputera: ${kod}`);
+ el.setAttribute("style","position:fixed;inset:0;z-index:2147483647;background:rgba(6,10,20,.97);display:flex;align-items:center;justify-content:center;font:15px/1.5 'Segoe UI',system-ui,sans-serif;color:#e7edf7;padding:20px");
+ el.innerHTML=`<div style="width:min(480px,100%);background:#121b2e;border:1px solid #24324f;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.5)">
+  <div style="font-size:20px;font-weight:800">\uD83D\uDD11 Aktywacja programu</div><div style="color:#8b9ab5">${esc(o.nazwa||o.produkt)}</div>
+  <div style="color:#8b9ab5;font-size:13px">1. Podaj sprzedawcy ten <b style="color:#e7edf7">kod komputera</b>:</div>
+  <div style="display:flex;gap:8px"><div id="cdkey-kod" style="flex:1;font:700 24px Consolas,monospace;letter-spacing:3px;text-align:center;background:#0d1526;border:1px dashed #3b4f7a;border-radius:10px;padding:12px;user-select:all">${esc(kod)}</div>
+  <button id="cdkey-kop" style="background:#18233a;border:1px solid #24324f;color:#e7edf7;border-radius:10px;padding:0 14px;cursor:pointer;font:inherit">Kopiuj</button></div>
+  <div style="color:#8b9ab5;font-size:13px">2. Wpisz klucz, kt\u00F3ry dostaniesz:</div>
+  <input id="cdkey-klucz" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" spellcheck="false" style="font:700 18px Consolas,monospace;letter-spacing:2px;text-transform:uppercase;background:#0d1526;border:1px solid #24324f;color:#fff;border-radius:10px;padding:12px;text-align:center">
+  <button id="cdkey-ok" style="background:#e11d2a;border:0;color:#fff;border-radius:10px;padding:13px;font-weight:700;font-size:16px;font-family:inherit;cursor:pointer">Aktywuj</button>
+  ${blad?`<div style="border-left:4px solid #e11d2a;background:#2a1418;color:#fecaca;padding:10px 12px;border-radius:8px">${esc(blad)}</div>`:""}
+  <div style="font-size:13px;color:#8b9ab5;border-top:1px solid #24324f;padding-top:12px">Sprzedawca: <b style="color:#e7edf7">${KONTAKT.firma}</b>, tel. <b style="color:#e7edf7">${KONTAKT.tel}</b> \u00B7 <a href="${wa}" target="_blank" rel="noopener" style="color:#86efac">wy\u015Blij kod przez WhatsApp</a><br>Klucz dzia\u0142a tylko na tym komputerze. Potrzebny internet przy aktywacji.</div></div>`;
+ if(o.zamknij){const x=document.createElement("button");x.textContent="\u2715";x.setAttribute("aria-label","Zamknij");x.setAttribute("style","position:absolute;top:14px;right:14px;background:transparent;border:0;color:#8b9ab5;font-size:20px;cursor:pointer");x.onclick=()=>el.remove();const box=el.firstElementChild;box.style.position="relative";box.appendChild(x)}
+ el.querySelector("#cdkey-kop").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(kod).then(()=>{el.querySelector("#cdkey-kop").textContent="\u2714"})};
+ const inp=el.querySelector("#cdkey-klucz"),btn=el.querySelector("#cdkey-ok");inp.focus();inp.onkeydown=e=>{if(e.key==="Enter")btn.click()};
+ btn.onclick=async()=>{const k=inp.value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(k.length!==20){okno(o,kod,"Klucz ma 20 znak\u00F3w (4 grupy po 5).");return}
+  btn.textContent="\u23F3 Sprawdzam\u2026";btn.disabled=true;
+  try{const j=await sprawdz(o.produkt,kod,k);if(!j.ok){okno(o,kod,j.blad||"Nieprawid\u0142owy klucz");return}
+   ls.set("cdkey_"+o.produkt,{kod,klucz:k,spr:Date.now(),firma:j.firma||""});el.remove();if(o.poAktywacji)o.poAktywacji(j)}
+  catch(e){okno(o,kod,"Brak po\u0142\u0105czenia z internetem \u2013 po\u0142\u0105cz si\u0119 i spr\u00F3buj ponownie.")}}}
+
+async function testuj(produkt,kod){const r=await fetch(API.u+"/rest/v1/rpc/cd_test",{method:"POST",cache:"no-store",headers:{apikey:API.k,"Content-Type":"application/json"},body:JSON.stringify({p_produkt:produkt,p_kod:kod})});
+ if(!r.ok)throw new Error("serwer "+r.status);return r.json()}
+function pasekTestu(o,kod,dni){let p=document.getElementById("cdkey-test");if(!p){p=document.createElement("div");p.id="cdkey-test";document.documentElement.appendChild(p)}
+ p.setAttribute("style","position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:2147483646;background:#121b2e;color:#e7edf7;border:1px solid #e11d2a;border-radius:99px;padding:8px 10px 8px 16px;font:14px 'Segoe UI',system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4)");
+ p.innerHTML=`<span>\uD83E\uDDEA Wersja testowa \u2013 zosta\u0142o <b>${dni}</b> ${dni===1?"dzie\u0144":"dni"}</span><button id="cdkey-kup" style="background:#e11d2a;color:#fff;border:0;border-radius:99px;padding:6px 12px;cursor:pointer;font:inherit;font-weight:700">Aktywuj pe\u0142n\u0105 wersj\u0119</button>`;
+ p.querySelector("#cdkey-kup").onclick=()=>okno(Object.assign({},o,{poAktywacji:j=>{p.remove();if(o.poAktywacji)o.poAktywacji(j)},zamknij:true}),kod,"")}
+async function start(o){if(!o||!o.produkt)throw new Error("CDKEY.start: podaj produkt");o.produkt=String(o.produkt).toUpperCase();
+ const kod=await kodKomputera(),L=ls.get("cdkey_"+o.produkt);
+ if(L&&L.kod===kod&&L.klucz){ // aktywowany \u2013 co kilka dni sprawd\u017A w tle, czy licencja nie zosta\u0142a wy\u0142\u0105czona
+  if(Date.now()-(L.spr||0)>DNI_SPR*864e5){sprawdz(o.produkt,kod,L.klucz).then(j=>{if(j.ok){L.spr=Date.now();ls.set("cdkey_"+o.produkt,L)}else{ls.set("cdkey_"+o.produkt,null);okno(o,kod,j.blad)}}).catch(()=>{})}
+  return true}
+ if(o.test){const T=ls.get("cdkey_test_"+o.produkt);
+  try{const j=await testuj(o.produkt,kod);if(j.ok){ls.set("cdkey_test_"+o.produkt,{koniec:j.koniec});const f=()=>pasekTestu(o,kod,j.dni);if(document.body)f();else document.addEventListener("DOMContentLoaded",f);return true}
+   const g=()=>okno(o,kod,j.blad||"");if(document.body)g();else document.addEventListener("DOMContentLoaded",g);return false}
+  catch(e){if(T&&Date.parse(T.koniec)>Date.now()){const dni=Math.ceil((Date.parse(T.koniec)-Date.now())/864e5);const f=()=>pasekTestu(o,kod,dni);if(document.body)f();else document.addEventListener("DOMContentLoaded",f);return true}}}
+ const go=()=>okno(o,kod,"");if(document.body)go();else document.addEventListener("DOMContentLoaded",go);return false}
+window.CDKEY={start,kodKomputera};
+})();
+
+</script>
+<script>
+{
+/* ======== USTAWIENIA SPRZEDAŻY – ZMIEŃ NA SWOJE ======== */
+const MODE='full';            // 'full' albo 'demo'
+const DEMO=MODE==='demo';
+const KUP={kontakt:'Szewc Konrad, tel. 731 263 588',wa:'48731263588'};
+const SECRET='SpedHUB-2026-zmien-ten-tekst';   // ten sam tekst musi być w generatorze kodów
+
+/* ======== narzędzia ======== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>parseFloat(String(v??'').replace(',','.'))||0;
+const fmt=(v,d=0)=>Number(v||0).toLocaleString('pl-PL',{minimumFractionDigits:d,maximumFractionDigits:d});
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2000)};
+const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('Skopiowano')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Skopiowano')}catch(_){toast('Nie udało się skopiować')}a.remove()}};
+const today=()=>new Date().toISOString().slice(0,10);
+const addDays=(d,n)=>{const x=new Date(d||today());x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const daysTo=d=>Math.round((new Date(d)-new Date(today()))/864e5);
+const dueTag=d=>{if(!d)return'<span class="tag">–</span>';const n=daysTo(d);return n<0?`<span class="tag bad">${esc(d)} minął</span>`:n<=30?`<span class="tag org">${esc(d)} (${n} dni)</span>`:`<span class="tag ok">${esc(d)}</span>`};
+const fdt=s=>s?String(s).replace('T',' godz. '):'–';
+const opts=(a,sel)=>a.map(x=>`<option${x===sel?' selected':''}>${esc(x)}</option>`).join('');
+/* pola formularzy: [klucz, etykieta, typ, opcje] */
+const F=(p,defs)=>defs.map(([k,l,t='text',o])=>`<label>${l}${t==='select'?`<select id="${p}_${k}">${o.map(x=>`<option>${esc(x)}</option>`).join('')}</select>`:`<input id="${p}_${k}" type="${t}" ${o||''}>`}</label>`).join('');
+const read=(p,keys)=>{const o={};keys.forEach(k=>{const e=$(p+'_'+k);o[k]=e?(e.type==='checkbox'?e.checked:e.value.trim()):''});return o};
+const fill=(p,keys,o)=>keys.forEach(k=>{const e=$(p+'_'+k);if(e)e.value=o?.[k]??''});
+function cyrb(str,seed=0){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)}
+const B32='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const chk=s=>{let n=cyrb(SECRET+s),o='';for(let i=0;i<4;i++){o+=B32[n%32];n=Math.floor(n/32)}return o};
+const normCode=c=>String(c).toUpperCase().replace(/\s/g,'');
+const validCode=c=>{const m=/^SPED-([A-Z2-9]{4})-([A-Z2-9]{4})-([A-Z2-9]{4})$/.exec(normCode(c));return!!m&&chk(m[1]+m[2])===m[3]};
+const hashPw=(pw,salt)=>{let h=pw;for(let i=0;i<3000;i++)h=cyrb(h+'|'+salt+'|'+i).toString(36);return h};
+
+/* ======== zapis: chmura / przeglądarka / demo ======== */
+const S={mode:DEMO?'demo':'local',db:null,uid:null,q:{},busy:{},
+ async init(){if(DEMO)return;try{if(!window.claude||!window.claude.use)return;
+  const r=await Promise.race([Promise.all([window.claude.use('db'),window.claude.use('user')]),new Promise(res=>setTimeout(()=>res(null),8000))]);
+  if(!r||!r[0]||!r[1])return;const id=await r[1].id();if(!id)return;this.db=r[0];this.uid=id;
+  await this.db.doc(`data/users/${id}/ping`).set({t:Date.now()});this.mode='cloud'}catch(e){this.mode='local'}},
+ path(k){return`data/users/${this.uid}/${k.replace(/[^A-Za-z0-9_\-.]/g,'_')}`},
+ async get(k,d){if(this.mode==='demo')return d;
+  if(this.mode==='cloud'){try{const s=await this.db.doc(this.path(k)).get();if(s.exists)return JSON.parse(s.data().v)}catch(e){}}
+  try{const v=localStorage.getItem('sh_'+k);return v?JSON.parse(v):d}catch(e){return d}},
+ set(k,v){if(this.mode==='demo')return;const s=JSON.stringify(v);try{localStorage.setItem('sh_'+k,s)}catch(e){}
+  if(this.mode==='cloud'){if(s.length>250000){toast('Za dużo danych w jednej sekcji – usuń stare wpisy');return}this.q[k]=s;this.flush(k)}},
+ async setNow(k,v){if(this.mode==='demo')return;const s=JSON.stringify(v);if(this.mode==='cloud'){try{await this.db.doc(this.path(k)).set({v:s,t:Date.now()})}catch(e){}}else{try{localStorage.setItem('sh_'+k,s)}catch(e){}}},
+ async del(k){try{localStorage.removeItem('sh_'+k)}catch(e){}if(this.mode==='cloud'){try{await this.db.doc(this.path(k)).delete()}catch(e){}}},
+ async flush(k){if(this.busy[k])return;this.busy[k]=1;while(this.q[k]!=null){const s=this.q[k];delete this.q[k];
+  try{await this.db.doc(this.path(k)).set({v:s,t:Date.now()})}catch(e){toast('Błąd zapisu w chmurze – dane są w tej przeglądarce')}}this.busy[k]=0}};
+
+/* ======== katalogi ======== */
+const EX=[
+ {n:'Trans.eu',u:'https://www.trans.eu/pl/',r:'Europa',d:'Największa giełda Europy Środkowo-Wschodniej, ładunki i auta, oceny firm.',free:0},
+ {n:'TIMOCOM',u:'https://www.timocom.pl/',r:'Europa',d:'Giełda ładunków i pojazdów, mocna w Niemczech i na Zachodzie.',free:0},
+ {n:'CargoON',u:'https://cargoon.eu/',r:'Europa',d:'Platforma nadawców i przewoźników z grupy Trans.eu.',free:0},
+ {n:'Teleroute',u:'https://teleroute.com/pl-pl/',r:'Europa Zachodnia',d:'Popularna we Francji, Belgii, Hiszpanii i Beneluksie.',free:0},
+ {n:'Wtransnet',u:'https://www.wtransnet.com/',r:'Europa Zachodnia',d:'Nacisk na Hiszpanię, Portugalię i Francję.',free:0},
+ {n:'Cargopedia',u:'https://www.cargopedia.net/',r:'Europa',d:'Darmowe konto podstawowe, ładunki w całej Europie.',free:1},
+ {n:'123cargo',u:'https://www.123cargo.eu/',r:'Europa Wschodnia',d:'Silna w Rumunii, Bułgarii i na Bałkanach.',free:0},
+ {n:'Della',u:'https://della.pl/',r:'Europa Wschodnia',d:'Dużo ofert na Wschód, darmowy dostęp podstawowy.',free:1},
+ {n:'Lardi-Trans',u:'https://lardi-trans.com/',r:'Europa Wschodnia',d:'Kierunki Ukraina, kraje bałtyckie, Wschód.',free:1},
+ {n:'DAT',u:'https://www.dat.com/',r:'USA',d:'Największa giełda ładunków w Ameryce Północnej.',free:0},
+ {n:'Truckstop',u:'https://truckstop.com/',r:'USA',d:'Giełda ładunków i weryfikacja przewoźników w USA.',free:0},
+ {n:'Upply',u:'https://www.upply.com/',r:'Europa',d:'Podgląd rynkowych stawek na trasach – pomoc przy wycenie.',free:1}];
+const VT=[
+ ['Bus blaszak do 3,5 t','4,3 × 1,8 × 1,9 m','ok. 1,1 t','4–5'],['Bus plandeka 8 EP','4,2 × 2,2 × 2,3 m','ok. 1 t','8'],['Bus plandeka 10 EP','4,85 × 2,2 × 2,4 m','ok. 1 t','10'],
+ ['Solówka 7,5 t','6,2 × 2,45 × 2,5 m','ok. 3 t','15'],['Solówka 12 t','7,2 × 2,45 × 2,6 m','ok. 5–6 t','18'],['Solówka 18 t','8,5 × 2,45 × 2,7 m','ok. 9–10 t','21'],
+ ['Zestaw przestrzenny 120 m³','7,7 + 7,7 × 2,45 × 3,0 m','ok. 22 t','38'],['Ciągnik siodłowy + naczepa','13,6 × 2,48 × 2,7 m','24 t','33'],['Ciągnik + naczepa Mega','13,6 × 2,48 × 3,0 m','ok. 24 t','33']];
+const TR=[
+ ['Firanka (plandeka standard)','Najpopularniejsza – załadunek z boku, z tyłu i od góry.','13,6 × 2,48 × 2,7 m · 24 t · 33 EP'],
+ ['Mega','Obniżona podłoga i 3 m wysokości – lekki, objętościowy towar.','13,6 × 2,48 × 3,0 m · ok. 100 m³'],
+ ['Chłodnia','Agregat chłodniczy, mniej więcej od −25 °C do +25 °C.','13,3 × 2,46 × 2,6 m · 33 EP'],
+ ['Izoterma','Ocieplone ściany bez agregatu – krótkie trasy z żywnością.','13,4 × 2,46 × 2,6 m'],
+ ['Kontener / box','Sztywne ściany, dobra ochrona towaru.','13,6 × 2,48 × 2,7 m'],
+ ['Jumbo','Większa wysokość i przestrzeń nad siodłem.','do 3,0 m wysokości'],
+ ['Platforma / burtowa','Ładunki długie i ciężkie, stal, konstrukcje.','13,6 m · 24–28 t'],
+ ['Kłonicowa','Platforma z kłonicami – drewno, rury, profile.','13,6 m'],
+ ['Coilmulde','Wnęka w podłodze na kręgi blachy.','13,6 m · 24 t'],
+ ['Niskopodwoziowa','Maszyny i ładunki ponadgabarytowe.','zależnie od modelu'],
+ ['Wywrotka','Kruszywa, ziemia, zboże, materiały sypkie.','ok. 25–30 m³'],
+ ['Ruchoma podłoga','Sypkie i biomasa – rozładunek bez wywrotu.','ok. 90 m³'],
+ ['Cysterna','Płyny, paliwa (ADR), żywność, sypkie.','ok. 30–40 tys. l'],
+ ['Podkontenerowa','Kontenery morskie 20, 40 i 45 stóp.','20′–45′'],
+ ['Autolaweta','Samochody osobowe na dwóch poziomach.','do 8–10 aut']];
+const VTN=VT.map(v=>v[0]),TRN=TR.map(t=>t[0]);
+
+/* ======== dane ======== */
+const SECS=['trucks','asks','offers','carriers','orders','fleet','trailers','bodies','clients','chats','invoices','cmr','sigs','set','calc','slots','docs'];
+const SLOTCOL=['#5b8cff','#ff7a45','#3ecf8e','#c77dff','#ffd166','#4cc9f0'];
+const NSLOT=6;
+const defSlots=()=>SLOTCOL.map(col=>({ex:'',acc:'',col,map:null,last:''}));
+/* miasta do mapy: kraj, miasto, długość, szerokość */
+const CITY=`PL|Warszawa|21.01|52.23;PL|Kraków|19.94|50.06;PL|Łódź|19.46|51.76;PL|Wrocław|17.03|51.11;PL|Poznań|16.93|52.41;PL|Gdańsk|18.65|54.35;PL|Szczecin|14.55|53.43;PL|Katowice|19.02|50.26;PL|Lublin|22.57|51.25;PL|Białystok|23.16|53.13;PL|Rzeszów|22.00|50.04;PL|Bydgoszcz|18.00|53.12;PL|Pruszków|20.81|52.17;PL|Tarnowo Podgórne|16.68|52.46;PL|Leszno|16.57|51.84;PL|Stryków|19.60|51.90;PL|Gliwice|18.67|50.29;PL|Opole|17.93|50.67;DE|Berlin|13.40|52.52;DE|Hamburg|9.99|53.55;DE|München|11.58|48.14;DE|Köln|6.96|50.94;DE|Frankfurt|8.68|50.11;DE|Stuttgart|9.18|48.78;DE|Düsseldorf|6.77|51.23;DE|Dresden|13.74|51.05;DE|Leipzig|12.37|51.34;DE|Hannover|9.73|52.37;DE|Nürnberg|11.08|49.45;DE|Bremen|8.80|53.08;DE|Neuss|6.69|51.20;DE|Dortmund|7.47|51.51;NL|Rotterdam|4.48|51.92;NL|Amsterdam|4.90|52.37;NL|Venlo|6.17|51.37;NL|Eindhoven|5.47|51.44;BE|Antwerpen|4.40|51.22;BE|Bruxelles|4.35|50.85;BE|Gent|3.72|51.05;FR|Paris|2.35|48.86;FR|Lyon|4.84|45.76;FR|Marseille|5.37|43.30;FR|Lille|3.06|50.63;FR|Strasbourg|7.75|48.57;FR|Bordeaux|-0.58|44.84;FR|Toulouse|1.44|43.60;IT|Milano|9.19|45.46;IT|Torino|7.69|45.07;IT|Verona|10.99|45.44;IT|Bologna|11.34|44.49;IT|Roma|12.50|41.90;ES|Barcelona|2.17|41.39;ES|Madrid|-3.70|40.42;ES|Valencia|-0.38|39.47;ES|Zaragoza|-0.89|41.65;CZ|Praha|14.42|50.08;CZ|Brno|16.61|49.20;CZ|Ostrava|18.26|49.82;SK|Bratislava|17.11|48.15;SK|Žilina|18.74|49.22;AT|Wien|16.37|48.21;AT|Linz|14.29|48.31;AT|Graz|15.44|47.07;HU|Budapest|19.04|47.50;HU|Győr|17.63|47.69;LT|Vilnius|25.28|54.69;LT|Kaunas|23.90|54.90;LV|Riga|24.11|56.95;EE|Tallinn|24.75|59.44;RO|Bucureşti|26.10|44.43;RO|Cluj-Napoca|23.60|46.77;BG|Sofia|23.32|42.70;DK|København|12.57|55.68;DK|Aarhus|10.20|56.16;SE|Göteborg|11.97|57.71;SE|Stockholm|18.07|59.33;NO|Oslo|10.75|59.91;CH|Zürich|8.54|47.38;UA|Lwów|24.03|49.84;UA|Kijów|30.52|50.45;GB|London|-0.13|51.51;GB|Birmingham|-1.89|52.49;SI|Ljubljana|14.51|46.06;HR|Zagreb|15.98|45.81`.split(';').map(r=>{const[c,n,x,y]=r.split('|');return{c,n,x:+x,y:+y}});
+const fold=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ł/g,'l');
+const ALIAS={munchen:'München',munich:'München',cologne:'Köln',koln:'Köln',prague:'Praha',vienna:'Wien',brussels:'Bruxelles',bruksela:'Bruxelles',antwerp:'Antwerpen',copenhagen:'København',kopenhaga:'København',gothenburg:'Göteborg',milan:'Milano',mediolan:'Milano',turin:'Torino',rome:'Roma',rzym:'Roma',paryz:'Paris',londyn:'London',wieden:'Wien',bukareszt:'Bucureşti',lviv:'Lwów',kyiv:'Kijów',kiev:'Kijów',lipsk:'Leipzig',drezno:'Dresden',monachium:'München',kolonia:'Köln',norymberga:'Nürnberg',hamburg:'Hamburg',walencja:'Valencia',saragossa:'Zaragoza',ryga:'Riga',wilno:'Vilnius',kowno:'Kaunas',sztokholm:'Stockholm',goteborg:'Göteborg',zurych:'Zürich',lublana:'Ljubljana',zagrzeb:'Zagreb',bratyslawa:'Bratislava',budapeszt:'Budapest',strasburg:'Strasbourg',marsylia:'Marseille',tuluza:'Toulouse',bordo:'Bordeaux',lille:'Lille'};
+function geo(t){const f=fold(t);if(!f)return null;for(const[k,v]of Object.entries(ALIAS))if(f.includes(k)){const c=CITY.find(x=>x.n===v);if(c)return[c.x,c.y]}
+ let best=null;for(const c of CITY){const n=fold(c.n);if(f.includes(n)&&(!best||n.length>fold(best.n).length))best=c}return best?[best.x,best.y]:null}
+const hav=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r,h=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const inArtifact=()=>!!window.claude||/claude/.test(location.hostname);
+/* pliki: chmura (assets) / ta przeglądarka (IndexedDB) / pamięć (demo) */
+const FS={a:null,idb:null,cache:{},
+ async init(){if(DEMO)return;if(S.mode==='cloud'){try{this.a=await window.claude.use('assets')}catch(e){this.a=null}}
+  if(!this.a){try{this.idb=await new Promise((res,rej)=>{const r=indexedDB.open('spedhub',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}catch(e){this.idb=null}}},
+ where(){return this.a?'cloud':this.idb?'idb':'mem'},
+ st(m){return this.idb.transaction('f',m).objectStore('f')},
+ async put(file){if(this.a){const r=await this.a.upload(file);return{where:'cloud',ref:r.id}}
+  if(this.idb){const id=uid();await new Promise((res,rej)=>{const q=this.st('readwrite').put(file,id);q.onsuccess=res;q.onerror=()=>rej(q.error)});return{where:'idb',ref:id}}
+  return{where:'mem',ref:URL.createObjectURL(file)}},
+ async url(d){if(d.where==='cloud')return'/_blob/'+encodeURIComponent(d.ref);if(d.where==='mem')return d.ref;
+  if(this.cache[d.ref])return this.cache[d.ref];if(!this.idb)return'';const b=await new Promise(res=>{const q=this.st('readonly').get(d.ref);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)});return b?(this.cache[d.ref]=URL.createObjectURL(b)):''},
+ async del(d){try{if(d.where==='cloud'&&this.a)await this.a.delete(d.ref);if(d.where==='idb'&&this.idb)this.st('readwrite').delete(d.ref)}catch(e){}}};
+let D={},ME=null;
+const defSet=f=>({n:f||'',nip:'',adr:'',sp:'',bank:'',miejsce:'',eur:4.25,cond:'1. Przewoźnik zobowiązany jest posiadać ważną polisę OCP.\n2. Pojazd sprawny technicznie, czysty i suchy.\n3. Kara za opóźnienie: 100 EUR za każdą rozpoczętą dobę.\n4. Zakaz przeładunku i doładunku bez zgody zleceniodawcy.\n5. Płatność po otrzymaniu oryginałów CMR i faktury.\n6. Wyklucza się cesję wierzytelności bez zgody zleceniodawcy.'});
+const sample=()=>{const d=n=>addDays(today(),n),c1=uid(),c2=uid();return{
+ offers:[{id:uid(),src:'Trans.eu',slot:0,imp:Date.now(),type:'Ładunek',from:'PL 62-080 Tarnowo Podgórne',to:'DE 41460 Neuss',d1:d(1),d2:d(2),km:820,t:18,ldm:13.6,veh:'Plandeka 13,6',price:1150,cur:'EUR',ct:'LogiTrans, Anna, 601 222 333',st:'Nowa'},
+  {id:uid(),src:'TIMOCOM',slot:1,imp:Date.now()-6e4,type:'Ładunek',from:'DE 80331 München',to:'PL 02-001 Warszawa',d1:d(2),d2:d(3),km:1120,t:22,ldm:13.6,veh:'Mega',price:1280,cur:'EUR',ct:'Speditor GmbH, Klaus',st:'Negocjacje'},
+  {id:uid(),src:'Trans.eu',slot:0,imp:Date.now()-12e4,type:'Ładunek',from:'PL 91-001 Łódź',to:'NL 3011 Rotterdam',d1:d(1),d2:d(2),km:1150,t:24,ldm:13.6,veh:'Plandeka 13,6',price:1490,cur:'EUR',ct:'Centrum Logistyki, 509 100 200',st:'Nowa'},
+  {id:uid(),src:'TIMOCOM',slot:1,imp:Date.now()-18e4,type:'Ładunek',from:'DE 01067 Dresden',to:'PL 50-001 Wrocław',d1:d(2),d2:d(2),km:270,t:8,ldm:6,veh:'Plandeka 13,6',price:420,cur:'EUR',ct:'Elbe Cargo GmbH',st:'Nowa'},
+  {id:uid(),src:'TIMOCOM',slot:1,imp:Date.now()-24e4,type:'Ładunek',from:'FR 69001 Lyon',to:'PL 61-001 Poznań',d1:d(3),d2:d(5),km:1420,t:20,ldm:13.6,veh:'Chłodnia',price:1590,cur:'EUR',ct:'Rhône Fret, Julien',st:'Nowa'},
+  {id:uid(),src:'Cargopedia',type:'Ładunek',from:'PL 40-001 Katowice',to:'CZ 60200 Brno',d1:d(1),d2:d(1),km:240,t:6,ldm:4.8,veh:'Bus plandeka 10 EP',price:1900,cur:'PLN',ct:'Śląsk Cargo, 500 400 300',st:'Nowa'}],
+ carriers:[{id:uid(),n:'Trans-Kowal sp. z o.o.',nip:'1234567890',tel:'600 000 000',mail:'biuro@przyklad.pl',fl:'PL–DE–NL, 6× plandeka',ocp:d(20),r:'5',note:'Przykładowy wpis'}],
+ fleet:[{id:uid(),reg:'WPR 12345',typ:'Ciągnik siodłowy + naczepa',marka:'Volvo FH 500',rok:'2021',drv:'Jan Kowalski',drvTel:'600 111 222',body:'',prz:d(45),oc:d(12),st:'W trasie',loc:'DE Berlin'},
+  {id:uid(),reg:'WPR 4B21',typ:'Bus plandeka 10 EP',marka:'Iveco Daily',rok:'2023',drv:'Piotr Nowak',drvTel:'600 333 444',body:'',prz:d(-3),oc:d(200),st:'Wolny',loc:'PL Pruszków'}],
+ trailers:[{id:uid(),reg:'WPR 9876N',typ:'Firanka (plandeka standard)',dim:'13,6 × 2,48 × 2,7 m / 24 t',eq:'XL, listwy, 2 rzędy pasów',prz:d(90),veh:'WPR 12345'}],
+ bodies:[],invoices:[],cmr:[],sigs:{},orders:[],docs:[],trucks:[],asks:[],
+ slots:[{ex:'Trans.eu',acc:'biuro@mojaspedycja.pl',col:SLOTCOL[0],map:null,last:new Date().toLocaleString('pl-PL')},{ex:'TIMOCOM',acc:'MS-12345',col:SLOTCOL[1],map:null,last:new Date().toLocaleString('pl-PL')},{ex:'Cargopedia',acc:'mojaspedycja',col:SLOTCOL[2],map:null,last:''},{ex:'Teleroute',acc:'MS-PL-77',col:SLOTCOL[3],map:null,last:''},{ex:'',acc:'',col:SLOTCOL[4],map:null,last:''},{ex:'',acc:'',col:SLOTCOL[5],map:null,last:''}],
+ clients:[{id:c1,n:'Polmeble S.A.',nip:'5260000000',os:'Marta Wiśniewska',tel:'601 555 666',mail:'logistyka@przyklad.pl',adr:'ul. Fabryczna 1, 62-080 Tarnowo Podgórne'},{id:c2,n:'AgroFood sp. z o.o.',nip:'7770000000',os:'Tomasz Zieliński',tel:'602 777 888',mail:'zamowienia@przyklad.pl',adr:'ul. Polna 5, 64-100 Leszno'}],
+ chats:{[c1]:[{me:0,t:Date.now()-36e5*5,x:'Dzień dobry, potrzebujemy auta na jutro Tarnowo → Neuss, 33 palety.'},{me:1,t:Date.now()-36e5*4,x:'Dzień dobry, mamy wolną plandekę. Cena 1150 EUR netto, załadunek jutro 8:00. Potwierdza Pani?'}]},
+ set:defSet('Moja Spedycja (przykład)'),calc:{}}};
+
+const persistT={};
+const persist=k=>{if(!ME)return;clearTimeout(persistT[k]);persistT[k]=setTimeout(()=>S.set(ME.l+'__'+k,D[k]),600)};
+async function loadData(){if(DEMO){D=sample();return}
+ const res=await Promise.all(SECS.map(k=>S.get(ME.l+'__'+k,null)));
+ const empty={offers:[],carriers:[],orders:[],fleet:[],trailers:[],bodies:[],clients:[],chats:{},invoices:[],cmr:[],sigs:{},set:defSet(ME.f),calc:{},slots:defSlots(),docs:[],trucks:[],asks:[]};
+ SECS.forEach((k,i)=>D[k]=res[i]??empty[k]);D.set={...defSet(ME.f),...D.set};if(!Array.isArray(D.slots))D.slots=defSlots();D.slots=D.slots.concat(defSlots().slice(D.slots.length)).slice(0,NSLOT)}
+
+/* ======== logowanie ======== */
+const buyTxt=()=>`<b>Pełna wersja Spedytor HUB</b><br>Zadzwoń albo napisz: <b>${esc(KUP.kontakt)}</b> (także <a href="https://wa.me/${KUP.wa}" target="_blank" rel="noopener">WhatsApp</a>). Po zakupie dostaniesz klucz – wpiszesz go w okienku aktywacji. Klucz działa na jednym komputerze.`;
+$('buyBox').innerHTML=buyTxt();$('buyBoxD').innerHTML=buyTxt().replace('Nie masz kodu dostępu?','Chcesz pełną wersję z zapisem danych?');$('buyOvTxt').innerHTML='<p>'+buyTxt()+'</p>';
+$('buyTop').onclick=()=>$('buyOv').classList.add('on');$('buyClose').onclick=()=>$('buyOv').classList.remove('on');
+document.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-at]').forEach(x=>x.classList.toggle('on',x===b));
+ $('fLogin').hidden=b.dataset.at!=='login';$('fReg').hidden=b.dataset.at!=='reg';$('fReset').hidden=b.dataset.at!=='reset'});
+const getAcc=()=>S.get('accounts',[]);
+const cleanLogin=l=>l.trim().toLowerCase();
+$('fLogin').onsubmit=async e=>{e.preventDefault();const l=cleanLogin($('li_l').value),p=$('li_p').value;const acc=(await getAcc()).find(a=>a.l===l);
+ if(!acc||acc.h!==hashPw(p,acc.s)){$('li_e').textContent='Zły login lub hasło.';return}start(acc)};
+$('fReg').onsubmit=async e=>{e.preventDefault();const er=$('rg_e');er.textContent='';
+ const c=normCode($('rg_c').value),f=$('rg_f').value.trim(),l=cleanLogin($('rg_l').value),m=$('rg_m').value.trim(),p=$('rg_p').value;
+ if(!/^[a-z0-9._-]{3,30}$/.test(l)){er.textContent='Login: 3–30 znaków, tylko litery bez polskich znaków, cyfry, kropka, minus.';return}
+ if(p.length<6){er.textContent='Hasło musi mieć co najmniej 6 znaków.';return}
+ if(p!==$('rg_p2').value){er.textContent='Hasła nie są takie same.';return}
+ const all=await getAcc();if(all.some(a=>a.l===l)){er.textContent='Taki login już istnieje.';return}
+ const s=uid(),acc={l,f,m,c:'',s,h:hashPw(p,s),t:today()};all.push(acc);S.set('accounts',all);toast('Konto założone');start(acc)};
+$('fReset').onsubmit=async e=>{e.preventDefault();const l=cleanLogin($('rs_l').value),c=normCode($('rs_c').value),p=$('rs_p').value;const all=await getAcc();const a=all.find(x=>x.l===l);
+ const kk=String(await CDKEY.kodKomputera()).replace(/-/g,'');if(!a||c.replace(/-/g,'')!==kk){$('rs_e').textContent='Login albo kod komputera się nie zgadza.';return}if(p.length<6){$('rs_e').textContent='Hasło musi mieć co najmniej 6 znaków.';return}
+ a.s=uid();a.h=hashPw(p,a.s);S.set('accounts',all);toast('Hasło zmienione – zaloguj się');document.querySelector('[data-at=login]').click()};
+$('pw_save').onclick=async()=>{if(DEMO){toast('W demo nie można zmienić hasła');return}const all=await getAcc();const a=all.find(x=>x.l===ME.l);
+ if(!a||a.h!==hashPw($('pw_o').value,a.s)){toast('Obecne hasło jest złe');return}if($('pw_n').value.length<6){toast('Nowe hasło – min. 6 znaków');return}
+ a.s=uid();a.h=hashPw($('pw_n').value,a.s);S.set('accounts',all);$('pw_o').value=$('pw_n').value='';toast('Hasło zmienione')};
+$('demoGo').onclick=()=>start({l:'demo',f:'Moja Spedycja (przykład)'});
+$('logout').onclick=()=>{try{sessionStorage.removeItem('sh_sess')}catch(e){}location.hash='';location.reload()};
+
+async function start(acc){ME=acc;try{if(!DEMO)sessionStorage.setItem('sh_sess',acc.l)}catch(e){}
+ await loadData();await FS.init();$('auth').hidden=true;$('app').classList.add('on');
+ $('who').textContent=(D.set.n||acc.f)+' · '+acc.l;
+ const st=$('store');st.className='badge '+(S.mode==='cloud'?'cloud':S.mode==='demo'?'demo':'');
+ st.textContent=S.mode==='cloud'?'Zapis w chmurze':S.mode==='demo'?'WERSJA DEMO – bez zapisu':'Zapis w tej przeglądarce';
+ $('buyTop').hidden=!DEMO;
+ $('u_store').innerHTML=S.mode==='cloud'?'Dane zapisują się <b>w chmurze</b> na Twoim koncie Claude – zobaczysz je na każdym urządzeniu, na którym otworzysz ten program.':S.mode==='demo'?'Wersja demo nie zapisuje danych.':'Dane zapisują się <b>w tej przeglądarce</b>. Rób kopię zapasową – po wyczyszczeniu przeglądarki dane znikną.';
+ CDKEY.kodKomputera().then(k=>{const e=$('u_lic');if(e)e.innerHTML='Kod tego komputera: <b>'+esc(k)+'</b> · wersja testowa. Sprzedaż i serwis: '+esc(KUP.kontakt)});initModules();route();liveStart();if(apiOn())apiPull();if(DEMO){renderSnaps([])}else snapshot(false)}
+
+/* ======== nawigacja ======== */
+const views=[...document.querySelectorAll('#nav a')].map(a=>a.getAttribute('href').slice(1));
+function route(){let h=location.hash.slice(1);if(!views.includes(h))h='moje-gieldy';
+ views.forEach(v=>$('s-'+v).classList.toggle('on',v===h));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h));
+ if(h==='ecmr')sizeSigs();if(h!=='moje-gieldy')killMap();if(h==='moje-gieldy'){setTimeout(ensureMap,50);if(!mgSig)renderMerged()}if(h==='szukaj-przewoznika')renderSP();window.scrollTo(0,0)}
+addEventListener('hashchange',()=>{if(ME)route()});
+function doPrint(id){const el=$(id);el.classList.add('printing');try{window.print()}catch(e){toast('Drukowanie niedostępne – otwórz plik w Chrome')}setTimeout(()=>el.classList.remove('printing'),500)}
+
+/* ======== TABLICA OFERT ======== */
+const toEUR=(p,c)=>c==='EUR'?num(p):num(p)/(num(D.set.eur)||4.25);
+const ppk=o=>o.km>0?toEUR(o.price,o.cur)/o.km:0;
+const offK=['src','type','from','d1','to','d2','km','t','ldm','veh','price','cur','ct','st'];
+let sortK='d1',sortDir=1,editOff=null;
+function renderOffers(){const srcs=[...new Set(D.offers.map(o=>o.src))],cur=$('fSrc').value;
+ $('fSrc').innerHTML='<option value="">Wszystkie giełdy</option>'+opts(srcs,cur);
+ const q=$('q').value.toLowerCase(),fs=$('fSrc').value,st=$('fSt').value;
+ const L=D.offers.filter(o=>(!fs||o.src===fs)&&(!st||o.st===st)&&(!q||JSON.stringify(o).toLowerCase().includes(q)));
+ L.sort((a,b)=>{const va=sortK==='ppk'?ppk(a):a[sortK],vb=sortK==='ppk'?ppk(b):b[sortK];return(va>vb?1:va<vb?-1:0)*sortDir});
+ $('offTab').tBodies[0].innerHTML=L.length?L.map(o=>{const p=ppk(o);return`<tr><td><b>${esc(o.src)}</b><br><span class="note">${esc(o.type)}</span></td>
+ <td>${esc(o.from)}<br><span class="note">${esc(o.d1)}</span></td><td>${esc(o.to)}<br><span class="note">${esc(o.d2)}</span></td><td class="n">${o.km?fmt(o.km):'–'}</td>
+ <td>${o.t?esc(o.t)+' t':''}${o.ldm?' · '+esc(o.ldm)+' LDM':''}<br><span class="note">${esc(o.veh)}</span></td><td class="n"><b>${fmt(o.price)} ${esc(o.cur)}</b></td>
+ <td class="n">${p?`<span class="tag ${p>=1.2?'ok':p<0.9?'bad':''}">${fmt(p,2)}</span>`:'–'}</td><td>${esc(o.ct)}</td>
+ <td><select data-st="${esc(o.id)}" style="min-height:36px;padding:4px;margin:0">${opts(['Nowa','Negocjacje','Przyjęta','Odrzucona'],o.st)}</select></td>
+ <td style="white-space:nowrap"><button class="btn g s" data-ed="${esc(o.id)}">Edytuj</button> <button class="btn s" data-zl="${esc(o.id)}">→ Zlecenie</button> <button class="btn g s" data-del="${esc(o.id)}" aria-label="Usuń">✕</button></td></tr>`}).join(''):'<tr><td colspan="10" class="note">Brak ofert. Dodaj pierwszą przyciskiem „+ Dodaj ofertę”.</td></tr>';
+ const w=D.offers.filter(o=>ppk(o)),avg=w.length?w.reduce((s,o)=>s+ppk(o),0)/w.length:0;
+ $('offStats').innerHTML=`<span class="tag">${D.offers.length} ofert</span><span class="tag ok">${D.offers.filter(o=>o.st==='Przyjęta').length} przyjętych</span><span class="tag">średnio ${fmt(avg,2)} €/km</span><span>€/km: zielony ≥ 1,20 · czerwony &lt; 0,90</span>`}
+function openOff(o){editOff=o?o.id:null;$('offTitle').textContent=o?'Edycja oferty':'Nowa oferta';
+ fill('o',offK,o||{src:'Trans.eu',type:'Ładunek',d1:today(),veh:'Plandeka 13,6',cur:'EUR',st:'Nowa'});$('offForm').hidden=false;$('impForm').hidden=true;$('o_from').focus()}
+
+/* ======== GIEŁDY ======== */
+const gq=()=>{const v=['g_from','g_to','g_d','g_veh','g_w'].map(i=>$(i).value.trim());return v[0]||v[1]?`Szukam: ${v[0]||'?'} → ${v[1]||'?'}${v.slice(2).filter(Boolean).map(x=>', '+x).join('')}`:''};
+function renderEx(){const r=$('gReg').value,f=$('gFree').checked;
+ $('exList').innerHTML=EX.filter(e=>(!r||e.r===r)&&(!f||e.free)).map(e=>`<a class="ex" href="${e.u}" target="_blank" rel="noopener"><b>${esc(e.n)}</b><span>${esc(e.d)}</span><div><span class="tag">${esc(e.r)}</span> ${e.free?'<span class="tag ok">darmowe konto</span>':'<span class="tag">płatna</span>'}</div><span style="color:var(--blue);font-weight:600">Otwórz giełdę ↗</span></a>`).join('')||'<p class="note">Brak giełd dla tego filtra.</p>';
+ $('gPrev').textContent=gq()}
+
+/* ======== FRACHT ======== */
+const cF=[['km','Dystans km',1100],['empty','Pusty dojazd km',80],['fuel','Spalanie l/100 km',29],['fp','Paliwo PLN/l',6.1],['toll','Opłaty drogowe EUR',190],['drv','Kierowca PLN/dzień',450],['days','Dni kursu',2],['veh','Auto PLN/dzień',380],['oth','Inne koszty PLN',0],['mar','Marża %',12]];
+function calc(){const v={};cF.forEach(([k])=>v[k]=num($('c_'+k).value));v.cli=num($('c_cli').value);v.car=num($('c_car').value);
+ if(JSON.stringify(v)!==JSON.stringify(D.calc)){D.calc=v;persist('calc')}const eur=num(D.set.eur)||4.25;
+ const fuel=(v.km+v.empty)*v.fuel/100*v.fp,toll=v.toll*eur,drv=v.drv*v.days,veh=v.veh*v.days,cost=fuel+toll+drv+veh+v.oth,price=cost*(1+v.mar/100),pe=price/eur;
+ $('r_price').textContent=fmt(pe)+' EUR';
+ $('r_list').innerHTML=[['Paliwo',fuel],['Opłaty drogowe',toll],['Kierowca',drv],['Pojazd',veh],['Inne',v.oth]].map(([a,b])=>`<div class="kv"><span>${a}</span><b>${fmt(b)} PLN</b></div>`).join('')+
+ `<div class="kv"><span><b>Koszt razem</b></span><b>${fmt(cost)} PLN · ${fmt(cost/eur)} EUR</b></div><div class="kv"><span>Cena z marżą</span><b>${fmt(price)} PLN</b></div><div class="kv"><span>Stawka za km</span><b>${v.km?fmt(pe/v.km,2):'–'} €/km</b></div><div class="kv"><span>Koszt za km</span><b>${v.km?fmt(cost/eur/v.km,2):'–'} €/km</b></div>`;
+ const m=v.cli-v.car,mp=v.cli?m/v.cli*100:0;
+ $('r_marg').innerHTML=`<div class="kv"><span>Zysk</span><b style="color:${m<0?'var(--bad)':'var(--ok)'}">${fmt(m)} EUR · ${fmt(m*eur)} PLN</b></div><div class="kv"><span>Marża</span><b>${fmt(mp,1)} %</b></div><div class="meter${mp<0?' over':''}"><i style="width:${Math.min(100,Math.max(0,mp*4))}%"></i></div>`;
+ $('r_rate').textContent=`Kurs: 1 EUR = ${fmt(eur,4)} PLN (zmienisz w Ustawieniach).`}
+
+/* ======== LDM ======== */
+function ldm(){const[a,b]=$('l_p').value.split('x').map(Number),n=num($('l_n').value),s=num($('l_s').value)||1,w=num($('l_w').value),[len,cap]=$('l_v').value.split('|').map(Number);
+ const per=a*b/2.4,l=Math.ceil(n/s)*per,wt=n*w/1000,maxP=Math.floor(len/per)*s,pct=l/len*100,wp=wt/cap*100;
+ $('l_res').textContent=fmt(l,2)+' LDM';
+ $('l_out').innerHTML=`<div class="kv"><span>Długość</span><b>${fmt(pct)} % z ${fmt(len,2)} m</b></div><div class="meter${pct>100?' over':''}"><i style="width:${Math.min(100,pct)}%"></i></div>
+ <div class="kv"><span>Waga</span><b>${fmt(wt,1)} t z ${cap} t</b></div><div class="meter${wp>100?' over':''}"><i style="width:${Math.min(100,wp)}%"></i></div>
+ <div class="kv"><span>Maks. palet tego typu</span><b>${maxP}</b></div>
+ <p>${pct>100||wp>100?'<span class="tag bad">Nie zmieści się – za długo lub za ciężko</span>':pct>60?'<span class="tag ok">Ładunek całopojazdowy (FTL)</span>':'<span class="tag org">Doładunek (LTL) – zostaje '+fmt(len-l,1)+' m</span>'}</p>`}
+
+/* ======== CZAS JAZDY ======== */
+const dt=x=>x.toLocaleString('pl-PL',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function eta(){let km=num($('t_km').value);const v=num($('t_v').value),lim=num($('t_lim').value),ld=num($('t_load').value);
+ if(!v||!km||!$('t_start').value){$('t_eta').textContent='–';return}
+ let t=new Date($('t_start').value),drv=0,cont=0,tot=0,days=1,g=0;const tl=[],add=h=>{t=new Date(t.getTime()+h*36e5)},ev=x=>tl.push(`<div><b>${dt(t)}</b><span>${x}</span></div>`);
+ if(ld){ev('Załadunek '+fmt(ld,1)+' h');add(ld)}ev('Start jazdy');
+ while(km>0.01&&g++<300){const can=Math.min(4.5-cont,lim-drv,km/v);add(can);drv+=can;cont+=can;tot+=can;km-=can*v;if(km<=0.01)break;
+  if(drv>=lim-1e-6){ev(`Odpoczynek dobowy 11 h (dzień ${days}, zostało ${fmt(km)} km)`);add(11);drv=0;cont=0;days++}else if(cont>=4.5-1e-6){ev('Przerwa 45 min');add(.75);cont=0}}
+ ev('Przyjazd na rozładunek');$('t_eta').textContent=dt(t);
+ $('t_sum').textContent=`Czysta jazda ${fmt(tot,1)} h · dni w trasie: ${days}. Bez korków, granic, zakazów weekendowych i limitów tygodniowych (56 h / 90 h w 2 tygodnie).`;$('t_tl').innerHTML=tl.join('')}
+
+/* ======== AUTA ======== */
+const aK=['reg','typ','marka','rok','drv','drvTel','body','prz','oc','st','loc'];let editA=null;
+function renderFleet(){$('a_body').innerHTML='<option value="">— brak / standard —</option>'+D.bodies.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+ const q=$('a_q').value.toLowerCase(),L=D.fleet.filter(a=>!q||JSON.stringify(a).toLowerCase().includes(q));
+ $('aTab').tBodies[0].innerHTML=L.length?L.map(a=>{const b=D.bodies.find(x=>x.id===a.body);return`<tr><td><b>${esc(a.reg)}</b><br><span class="note">${esc(a.rok)}</span></td><td>${esc(a.typ)}<br><span class="note">${esc(a.marka)}</span></td><td>${esc(a.drv)}<br><span class="note">${esc(a.drvTel)}</span></td><td>${b?esc(b.name):'<span class="note">–</span>'}</td><td>${dueTag(a.prz)}</td><td>${dueTag(a.oc)}</td>
+ <td><span class="tag ${a.st==='Wolny'?'ok':a.st==='Serwis'?'bad':'org'}">${esc(a.st)}</span></td><td>${esc(a.loc)}</td><td style="white-space:nowrap"><button class="btn g s" data-ae="${esc(a.id)}">Edytuj</button> <button class="btn g s" data-ad="${esc(a.id)}" aria-label="Usuń">✕</button></td></tr>`}).join(''):'<tr><td colspan="9" class="note">Brak aut. Dodaj pierwsze w formularzu powyżej.</td></tr>';
+ const warn=D.fleet.filter(a=>[a.prz,a.oc].some(d=>d&&daysTo(d)<=30)).length;
+ $('aStats').innerHTML=`<span class="tag">${D.fleet.length} aut</span><span class="tag ok">${D.fleet.filter(a=>a.st==='Wolny').length} wolnych</span><span class="tag org">${D.fleet.filter(a=>a.st==='W trasie').length} w trasie</span>${warn?`<span class="tag bad">${warn} z terminem ≤ 30 dni</span>`:''}`;
+ $('vehList').innerHTML=D.fleet.map(a=>`<option value="${esc(a.reg)}">`).join('');renderTrailers()}
+
+/* ======== NACZEPY ======== */
+const nK=['reg','typ','dim','eq','prz','veh'];
+function renderTrailers(){$('nTab').tBodies[0].innerHTML=D.trailers.length?D.trailers.map(n=>`<tr><td><b>${esc(n.reg)}</b></td><td>${esc(n.typ)}</td><td>${esc(n.dim)}</td><td>${esc(n.eq)}</td><td>${dueTag(n.prz)}</td><td>${esc(n.veh)||'–'}</td><td><button class="btn g s" data-nd="${esc(n.id)}" aria-label="Usuń">✕</button></td></tr>`).join(''):'<tr><td colspan="7" class="note">Brak naczep.</td></tr>'}
+
+/* ======== ZABUDOWY – konfigurator ======== */
+const ZB={base:['Bus do 3,5 t','Solówka','Ciągnik + naczepa'],type:['Plandeka / firanka','Kontener (box)','Chłodnia','Izoterma','Skrzynia burtowa','Platforma','Wywrotka','Cysterna']};
+const ZO=[['winda','Winda załadowcza'],['hds','Żuraw HDS'],['agr','Agregat chłodniczy'],['door','Drzwi boczne'],['xl','Certyfikat XL'],['listwy','Listwy mocujące'],['podloga','Podwójna podłoga'],['dach','Dach przesuwny'],['adr','Wyposażenie ADR'],['kłonice','Kłonice'],['spanie','Kabina sypialna'],['logo','Napis firmy na burcie']];
+const zK=['name','base','type','L','W','H','cab','col','txt','kg'];
+const zDef={name:'Moja zabudowa',base:'Solówka',type:'Plandeka / firanka',L:7.2,W:2.45,H:2.6,cab:'#e8e8ea',col:'#2f5fd0',txt:'MOJA SPEDYCJA',kg:5500};
+let zO={};
+function zDraw(){const z=read('zb',zK);z.L=num(z.L);z.W=num(z.W);z.H=num(z.H);
+ const base=z.base,cabM=base==='Bus do 3,5 t'?1.6:base==='Solówka'?2.3:2.4,total=cabM+z.L+(base==='Ciągnik + naczepa'?0.6:0.3);
+ const sc=Math.min(56,600/total),gy=190,x0=20,bodyX=x0,bodyW=z.L*sc,bodyH=Math.min(150,z.H*sc*(base==='Bus do 3,5 t'?1:0.95)),chH=base==='Bus do 3,5 t'?16:24;
+ const deckY=gy-28-chH,bodyY=deckY-bodyH,cabX=bodyX+bodyW+(base==='Ciągnik + naczepa'?0.6*sc:0.3*sc),cabW=cabM*sc,col=z.col,cab=z.cab;
+ const wheel=(x,r=17)=>`<g><circle cx="${x}" cy="${gy-r}" r="${r}" fill="#111"/><circle cx="${x}" cy="${gy-r}" r="${r*.45}" fill="#8a919c"/></g>`;
+ let s='';
+ // cień
+ s+=`<ellipse cx="${(bodyX+cabX+cabW)/2}" cy="${gy+4}" rx="${(cabX+cabW-bodyX)/2+10}" ry="6" fill="#000" opacity=".45"/>`;
+ // rama
+ s+=`<rect x="${bodyX}" y="${deckY}" width="${cabX+cabW-bodyX-4}" height="${chH-6}" fill="#2a2f38"/>`;
+ // zabudowa
+ const t=z.type;
+ if(t==='Plandeka / firanka'){s+=`<rect x="${bodyX}" y="${bodyY}" width="${bodyW}" height="${bodyH}" rx="3" fill="${col}"/>`;for(let x=bodyX+sc*0.6;x<bodyX+bodyW-4;x+=sc*0.6)s+=`<line x1="${x}" y1="${bodyY+4}" x2="${x}" y2="${deckY}" stroke="#000" stroke-opacity=".28" stroke-width="2"/>`;s+=`<rect x="${bodyX}" y="${bodyY}" width="${bodyW}" height="6" fill="#fff" opacity=".18"/>`}
+ else if(t==='Kontener (box)'||t==='Chłodnia'||t==='Izoterma'){s+=`<rect x="${bodyX}" y="${bodyY}" width="${bodyW}" height="${bodyH}" rx="3" fill="${col}"/>`;for(let x=bodyX+sc*1.2;x<bodyX+bodyW-4;x+=sc*1.2)s+=`<line x1="${x}" y1="${bodyY}" x2="${x}" y2="${deckY}" stroke="#fff" stroke-opacity=".12" stroke-width="2"/>`;s+=`<rect x="${bodyX}" y="${bodyY}" width="${bodyW}" height="${bodyH}" rx="3" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3"/>`}
+ else if(t==='Skrzynia burtowa'){const h=Math.min(bodyH,0.8*sc);s+=`<rect x="${bodyX}" y="${deckY-h}" width="${bodyW}" height="${h}" fill="${col}"/>`;for(let x=bodyX;x<bodyX+bodyW;x+=sc*1.5)s+=`<line x1="${x}" y1="${deckY-h}" x2="${x}" y2="${deckY}" stroke="#000" stroke-opacity=".3"/>`}
+ else if(t==='Platforma'){s+=`<rect x="${bodyX}" y="${deckY-8}" width="${bodyW}" height="8" fill="${col}"/>`}
+ else if(t==='Wywrotka'){const h=Math.min(bodyH,1.4*sc);s+=`<path d="M${bodyX} ${deckY-h}L${bodyX+bodyW} ${deckY-h}L${bodyX+bodyW-10} ${deckY}L${bodyX+14} ${deckY}Z" fill="${col}"/><path d="M${bodyX} ${deckY-h}L${bodyX+bodyW} ${deckY-h}" stroke="#fff" stroke-opacity=".3" stroke-width="3"/>`}
+ else if(t==='Cysterna'){const h=Math.min(bodyH,2.2*sc);s+=`<rect x="${bodyX}" y="${deckY-h}" width="${bodyW}" height="${h}" rx="${h/2}" fill="${col}"/><rect x="${bodyX+h/3}" y="${deckY-h+6}" width="${bodyW-h/1.5}" height="5" rx="2" fill="#fff" opacity=".35"/>`}
+ // opcje rysowane
+ if(zO.kłonice&&(t==='Platforma'||t==='Skrzynia burtowa'))for(let x=bodyX+4;x<bodyX+bodyW;x+=sc*2)s+=`<rect x="${x}" y="${deckY-1.9*sc}" width="5" height="${1.9*sc}" fill="#9aa3b2"/>`;
+ if(zO.agr&&['Chłodnia','Kontener (box)','Izoterma'].includes(t))s+=`<rect x="${bodyX+bodyW-2}" y="${bodyY+8}" width="${Math.max(14,0.35*sc)}" height="${Math.min(bodyH*.45,0.9*sc)}" rx="3" fill="#d9dde3"/><rect x="${bodyX+bodyW+2}" y="${bodyY+14}" width="${Math.max(6,0.2*sc)}" height="${Math.min(bodyH*.3,0.5*sc)}" fill="#6b7280"/>`;
+ if(zO.door&&bodyH>30)s+=`<rect x="${bodyX+bodyW*0.62}" y="${bodyY+8}" width="${Math.max(18,0.9*sc)}" height="${bodyH-12}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>`;
+ if(zO.dach&&bodyH>20)s+=`<rect x="${bodyX}" y="${bodyY-5}" width="${bodyW}" height="5" fill="#9aa3b2"/>`;
+ if(zO.winda)s+=`<rect x="${bodyX-8}" y="${deckY-2}" width="10" height="${chH+6}" fill="#9aa3b2"/><rect x="${bodyX-12}" y="${deckY+chH}" width="18" height="5" fill="#cfd4db"/>`;
+ if(zO.logo&&z.txt&&bodyH>34&&!['Platforma','Cysterna'].includes(t))s+=`<text x="${bodyX+bodyW/2}" y="${bodyY+bodyH/2+8}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="${Math.min(30,bodyH*.32,bodyW/Math.max(4,z.txt.length)*1.6)}" fill="#fff">${esc(z.txt)}</text>`;
+ if(zO.adr)s+=`<rect x="${bodyX+6}" y="${deckY-24}" width="26" height="18" fill="#ff8a00" stroke="#111" stroke-width="2"/>`;
+ // kabina
+ const cy=deckY-(base==='Bus do 3,5 t'?bodyH:Math.max(2.1*sc,bodyH*.82)),cH=deckY-cy;
+ if(base==='Bus do 3,5 t'){s+=`<path d="M${cabX-2} ${cy}L${cabX+cabW*.45} ${cy}L${cabX+cabW} ${cy+cH*.55}L${cabX+cabW} ${deckY+chH-6}L${cabX-2} ${deckY+chH-6}Z" fill="${cab}"/><path d="M${cabX+cabW*.12} ${cy+6}L${cabX+cabW*.45} ${cy+6}L${cabX+cabW*.85} ${cy+cH*.5}L${cabX+cabW*.12} ${cy+cH*.5}Z" fill="#1c2a3d"/>`}
+ else{const sp=zO.spanie?0.35*sc:0;s+=`<path d="M${cabX} ${cy-sp}L${cabX+cabW*.8} ${cy-sp}Q${cabX+cabW} ${cy-sp} ${cabX+cabW} ${cy+12}L${cabX+cabW} ${deckY+chH-4}L${cabX} ${deckY+chH-4}Z" fill="${cab}"/><rect x="${cabX+cabW*.55}" y="${cy+10}" width="${cabW*.42}" height="${cH*.36}" rx="3" fill="#1c2a3d"/><rect x="${cabX+cabW-6}" y="${deckY-4}" width="6" height="12" fill="#ffd36b"/>`}
+ if(zO.hds&&base!=='Bus do 3,5 t'){const hx=cabX-0.5*sc;s+=`<rect x="${hx-6}" y="${cy}" width="12" height="${deckY-cy}" fill="#f2b400"/><path d="M${hx} ${cy+4}L${hx-bodyW*.55} ${cy-18}" stroke="#f2b400" stroke-width="9" stroke-linecap="round"/>`}
+ // koła
+ if(base==='Bus do 3,5 t'){s+=wheel(bodyX+bodyW*.25,14)+wheel(cabX+cabW*.55,14)}
+ else if(base==='Solówka'){s+=wheel(bodyX+bodyW*.22)+wheel(bodyX+bodyW*.22+36)+wheel(cabX+cabW*.5)}
+ else{s+=wheel(bodyX+60)+wheel(bodyX+96)+wheel(bodyX+132)+wheel(cabX+cabW*.15)+wheel(cabX+cabW*.62)}
+ s+=`<line x1="0" y1="${gy}" x2="640" y2="${gy}" stroke="#2a303b" stroke-width="2"/>`;
+ $('zSvg').innerHTML=`<svg class="vehsvg" viewBox="0 0 640 210" role="img" aria-label="Rysunek pojazdu z zabudową">${s}</svg>`;
+ const vol=z.L*z.W*z.H,ep=Math.max(Math.floor(z.W/0.8)*Math.floor(z.L/1.2),Math.floor(z.W/1.2)*Math.floor(z.L/0.8));
+ const noVol=['Platforma','Skrzynia burtowa','Wywrotka','Cysterna'].includes(t);
+ $('zSpec').innerHTML=`<div><span class="note">Objętość</span><div class="big" style="font-size:36px">${noVol&&t!=='Cysterna'?'–':fmt(vol,1)+' m³'}</div></div><div><span class="note">Palety EUR</span><div class="big" style="font-size:36px">${t==='Cysterna'||t==='Wywrotka'?'–':ep}</div></div><div><span class="note">Ładowność</span><div class="big" style="font-size:36px">${fmt(num(z.kg)/1000,1)} t</div></div>`;
+ return{...z,opts:Object.keys(zO).filter(k=>zO[k]),vol,ep}}
+function renderBodies(){$('zbTab').tBodies[0].innerHTML=D.bodies.length?D.bodies.map(b=>`<tr><td><b>${esc(b.name)}</b></td><td>${esc(b.base)}</td><td>${esc(b.type)}</td><td>${fmt(b.L,2)} × ${fmt(b.W,2)} × ${fmt(b.H,2)} m</td><td class="n">${fmt(b.vol,1)}</td><td class="n">${b.ep}</td><td>${b.opts.map(o=>esc((ZO.find(x=>x[0]===o)||[,o])[1])).join(', ')||'–'}</td><td style="white-space:nowrap"><button class="btn g s" data-zo="${esc(b.id)}">Otwórz</button> <button class="btn g s" data-zd="${esc(b.id)}" aria-label="Usuń">✕</button></td></tr>`).join(''):'<tr><td colspan="8" class="note">Brak zapisanych zabudów.</td></tr>';
+ if(ME)renderFleetBodySel()}
+function renderFleetBodySel(){const v=$('a_body').value;$('a_body').innerHTML='<option value="">— brak / standard —</option>'+D.bodies.map(b=>`<option value="${esc(b.id)}"${b.id===v?' selected':''}>${esc(b.name)}</option>`).join('')}
+function zLoad(b){fill('zb',zK,b);zO={};(b.opts||[]).forEach(o=>zO[o]=1);ZO.forEach(([k])=>$('zo_'+k).checked=!!zO[k]);zDraw()}
+
+/* ======== KLIENCI I CZAT ======== */
+const kK=['n','nip','os','tel','mail','adr'];let curK=null,editK=null;
+const TPL=['Dzień dobry, potwierdzam przyjęcie zlecenia.','Auto będzie na załadunku o godz. ','Kierowca: , rejestracja: , tel.: ','Towar załadowany, auto w drodze. Przewidywany rozładunek: ','Rozładunek zakończony. Dokumenty CMR wyślę mailem.','Proszę o awizację i numer referencyjny załadunku.','W załączeniu faktura. Termin płatności zgodnie ze zleceniem.'];
+const phone=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length===9)d='48'+d;return d};
+function renderClients(){const q=$('k_q').value.toLowerCase();const L=D.clients.filter(c=>!q||JSON.stringify(c).toLowerCase().includes(q));
+ $('kList').innerHTML=L.map(c=>{const m=(D.chats[c.id]||[]).slice(-1)[0];return`<button data-kc="${esc(c.id)}" class="${c.id===curK?'on':''}"><b>${esc(c.n)}</b><br><span class="note">${m?esc(m.x.slice(0,40)):'brak wiadomości'}</span></button>`}).join('')||'<p class="note">Brak klientów.</p>';
+ $('cliList').innerHTML=D.clients.map(c=>`<option value="${esc(c.n)}">`).join('');renderThread()}
+function renderThread(){const c=D.clients.find(x=>x.id===curK);$('kChat').hidden=!c;if(!c)return;
+ $('kName').textContent=c.n;$('kInfo').textContent=[c.os,c.tel,c.mail].filter(Boolean).join(' · ');
+ const M=D.chats[c.id]||[];$('thread').innerHTML=M.length?M.map(m=>`<div class="msg ${m.me?'me':''}">${esc(m.x)}<small>${m.me?'Ty':esc(c.os||c.n)} · ${new Date(m.t).toLocaleString('pl-PL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small></div>`).join(''):'<p class="note">Rozmowa jest pusta. Napisz pierwszą wiadomość.</p>';
+ $('thread').scrollTop=1e6;kLinks()}
+function kLinks(){const c=D.clients.find(x=>x.id===curK);if(!c)return;const txt=$('k_msg').value.trim()||((D.chats[c.id]||[]).filter(m=>m.me).slice(-1)[0]||{}).x||'';const p=phone(c.tel);
+ $('k_wa').href=p?`https://wa.me/${p}?text=${encodeURIComponent(txt)}`:'#';$('k_sms').href=p?`sms:+${p}?body=${encodeURIComponent(txt)}`:'#';
+ $('k_mail').href=c.mail?`mailto:${encodeURIComponent(c.mail)}?subject=${encodeURIComponent('Transport – '+(D.set.n||''))}&body=${encodeURIComponent(txt)}`:'#';
+ $('k_hint').textContent=`WhatsApp otworzy się z gotową wiadomością do ${c.tel||'– brak telefonu –'}. E-mail: ${c.mail||'– brak –'}. Gdy klient odpowie, wklej jego odpowiedź i zaznacz „wiadomość od klienta”.`}
+
+/* ======== PRZEWOŹNICY ======== */
+const pK=['n','nip','tel','mail','fl','ocp','r','note'];
+function renderCar(){const q=$('p_q').value.toLowerCase();
+ $('pTab').tBodies[0].innerHTML=D.carriers.filter(c=>!q||JSON.stringify(c).toLowerCase().includes(q)).map(c=>`<tr><td><b>${esc(c.n)}</b></td><td>${esc(c.nip)}</td><td>${esc(c.tel)}<br><span class="note">${esc(c.mail)}</span></td><td>${esc(c.fl)}</td><td>${dueTag(c.ocp)}</td><td>${'★'.repeat(+c.r||0)}</td><td>${esc(c.note)}</td><td><button class="btn g s" data-pd="${esc(c.id)}" aria-label="Usuń">✕</button></td></tr>`).join('')||'<tr><td colspan="8" class="note">Brak przewoźników.</td></tr>';
+ $('carList').innerHTML=D.carriers.map(c=>`<option value="${esc(c.n)}">`).join('')}
+
+/* ======== ZLECENIE ======== */
+const zlK=['no','date','cli','car','drv','reg','from','d1','to','d2','good','t','ldm','veh','adr','price','cur','pay','cprice'];
+const nextNo=(arr,pre)=>{const y=new Date(),p=`${pre}/${y.getFullYear()}/${String(y.getMonth()+1).padStart(2,'0')}/`;let n=arr.filter(o=>String(o.no).startsWith(p)).length+1;while(arr.some(o=>o.no===p+String(n).padStart(3,'0')))n++;return p+String(n).padStart(3,'0')};
+const zv=()=>({...read('z',zlK),cond:$('z_cond').value.trim()});
+function newOrder(){fill('z',zlK,{no:nextNo(D.orders,'ZT'),date:today(),cur:'EUR',adr:'Nie',pay:45});$('z_cond').value=D.set.cond;renderDoc()}
+function renderDoc(){const o=zv(),c=D.carriers.find(x=>x.n===o.car)||{},wm=DEMO?'<div class="wm">DEMO</div>':'';
+ $('z_doc').innerHTML=`${wm}<h3>Zlecenie transportowe nr ${esc(o.no)}</h3><p>Data: ${esc(o.date)}</p>
+ <table><tr><td><span class="lab">Zleceniodawca</span><b>${esc(D.set.n)||'— uzupełnij w Ustawieniach —'}</b><br>${esc(D.set.adr)}<br>NIP: ${esc(D.set.nip)}<br>${esc(D.set.sp)}</td>
+ <td><span class="lab">Przewoźnik</span><b>${esc(o.car)||'–'}</b><br>${c.nip?'NIP: '+esc(c.nip)+'<br>':''}${esc(c.tel||'')} ${esc(c.mail||'')}<br>${esc(o.drv)} ${esc(o.reg)}</td></tr>
+ <tr><td><span class="lab">Załadunek</span>${esc(o.from)||'–'}<br><b>${esc(fdt(o.d1))}</b></td><td><span class="lab">Rozładunek</span>${esc(o.to)||'–'}<br><b>${esc(fdt(o.d2))}</b></td></tr>
+ <tr><td><span class="lab">Towar</span>${esc(o.good)||'–'}<br>${o.t?esc(o.t)+' t':''} ${o.ldm?'· '+esc(o.ldm)+' LDM':''} · ADR: ${esc(o.adr)}</td><td><span class="lab">Pojazd</span>${esc(o.veh)||'–'}</td></tr>
+ <tr><td><span class="lab">Fracht dla przewoźnika</span><b style="font-size:18px">${o.cprice?fmt(num(o.cprice),2)+' '+esc(o.cur)+' netto':'–'}</b></td><td><span class="lab">Płatność</span>${esc(o.pay)} dni od otrzymania faktury i dokumentów</td></tr></table>
+ <p class="lab" style="margin-top:12px">Warunki</p><div style="white-space:pre-wrap">${esc(o.cond)}</div>
+ <table style="margin-top:28px"><tr><td style="height:60px;border:0;border-top:1px solid #111;width:50%">Zleceniodawca</td><td style="border:0;border-top:1px solid #111">Przewoźnik – akceptacja</td></tr></table>`}
+const docText=()=>{const o=zv();return`ZLECENIE TRANSPORTOWE nr ${o.no} z dnia ${o.date}
+Zleceniodawca: ${D.set.n}, ${D.set.adr}, NIP ${D.set.nip}, ${D.set.sp}
+Przewoźnik: ${o.car}
+Kierowca / pojazd: ${o.drv} ${o.reg}
+ZAŁADUNEK: ${o.from} – ${fdt(o.d1)}
+ROZŁADUNEK: ${o.to} – ${fdt(o.d2)}
+Towar: ${o.good}, ${o.t} t, ${o.ldm} LDM, ADR: ${o.adr}
+Pojazd: ${o.veh}
+FRACHT: ${o.cprice} ${o.cur} netto, płatność ${o.pay} dni
+Warunki:
+${o.cond}`};
+const due=o=>{const b=(o.d2||o.d1||o.date||'').slice(0,10);return b?addDays(b,num(o.pay)):''};
+function renderOrders(){const ST=['Zlecone','W drodze','Dostarczone','Dokumenty OK','Zafakturowane','Zapłacone','Anulowane'];
+ $('zTab').tBodies[0].innerHTML=D.orders.length?D.orders.map(o=>{const du=due(o),late=du&&du<today()&&!['Zapłacone','Anulowane'].includes(o.st);return`<tr>
+ <td><b>${esc(o.no)}</b></td><td>${esc(o.from)} → ${esc(o.to)}</td><td>${esc(o.cli)||'–'}<br><span class="note">${esc(o.car)}</span></td><td>${esc(fdt(o.d1))}</td>
+ <td class="n">${o.price?fmt(num(o.price),2)+' '+esc(o.cur):'–'}${o.cprice?`<br><span class="note">przewoźnik ${fmt(num(o.cprice),2)}</span>`:''}</td>
+ <td><select data-os="${esc(o.id)}" style="min-height:36px;padding:4px;margin:0">${opts(ST,o.st)}</select></td><td>${du?`<span class="tag ${late?'bad':''}">${esc(du)}</span>`:''}</td>
+ <td style="white-space:nowrap"><button class="btn g s" data-oo="${esc(o.id)}">Otwórz</button> <button class="btn s" data-of="${esc(o.id)}">Faktura</button> <button class="btn s" data-oc="${esc(o.id)}">CMR</button> <button class="btn g s" data-od="${esc(o.id)}" aria-label="Usuń">✕</button></td></tr>`}).join(''):'<tr><td colspan="8" class="note">Brak zleceń. Wystaw pierwsze w zakładce „Zlecenie”.</td></tr>';
+ const act=D.orders.filter(o=>!['Zapłacone','Anulowane'].includes(o.st)),sum=act.reduce((s,o)=>s+toEUR(o.price,o.cur),0),marg=D.orders.reduce((s,o)=>s+(o.price&&o.cprice?toEUR(o.price,o.cur)-toEUR(o.cprice,o.cur):0),0);
+ $('zStats').innerHTML=`<span class="tag">${D.orders.length} zleceń</span><span class="tag org">${act.length} w toku · ${fmt(sum)} EUR</span><span class="tag ok">zarobek ${fmt(marg)} EUR</span>`;
+ $('cm_from').innerHTML='<option value="">Wypełnij ze zlecenia…</option>'+D.orders.map(o=>`<option value="${esc(o.id)}">${esc(o.no)} · ${esc(o.from)} → ${esc(o.to)}</option>`).join('')}
+
+/* ======== FAKTURY ======== */
+const fvK=['no','date','sdate','place','buyer','bnip','badr','pay','cur','kurs','method'];
+let fvItems=[],editFv=null;
+const U=['','jeden','dwa','trzy','cztery','pięć','sześć','siedem','osiem','dziewięć'],NAST=['dziesięć','jedenaście','dwanaście','trzynaście','czternaście','piętnaście','szesnaście','siedemnaście','osiemnaście','dziewiętnaście'],DZ=['','dziesięć','dwadzieścia','trzydzieści','czterdzieści','pięćdziesiąt','sześćdziesiąt','siedemdziesiąt','osiemdziesiąt','dziewięćdziesiąt'],SE=['','sto','dwieście','trzysta','czterysta','pięćset','sześćset','siedemset','osiemset','dziewięćset'],GR=[['','',''],['tysiąc','tysiące','tysięcy'],['milion','miliony','milionów']];
+const form=n=>n===1?0:(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?1:2;
+function slownie(v,cur){let n=Math.floor(Math.abs(v)),gr=Math.round((Math.abs(v)-n)*100);if(gr===100){n++;gr=0}if(!n)return`zero ${cur} ${String(gr).padStart(2,'0')}/100`;
+ const parts=[];let g=0;while(n>0){const k=n%1000;if(k){const s=Math.floor(k/100),r=k%100,d=Math.floor(r/10),u=r%10,w=[SE[s]];if(r>=10&&r<20)w.push(NAST[r-10]);else w.push(DZ[d],U[u]);
+  if(g>0){if(k===1)parts.unshift(GR[g][0]);else parts.unshift(w.filter(Boolean).join(' ')+' '+GR[g][form(k)])}else parts.unshift(w.filter(Boolean).join(' '))}n=Math.floor(n/1000);g++}
+ return`${parts.filter(Boolean).join(' ')} ${cur} ${String(gr).padStart(2,'0')}/100`}
+const VATS=['23','8','5','0','np','zw'];
+function fvItemsUI(){$('fvItems').innerHTML=fvItems.map((it,i)=>`<div class="f" style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)">
+ <label style="grid-column:1/-1">Nazwa usługi<input data-fi="${i}" data-fk="name" value="${esc(it.name)}"></label>
+ <label>Ilość<input data-fi="${i}" data-fk="qty" type="number" step="any" value="${esc(it.qty)}"></label>
+ <label>J.m.<input data-fi="${i}" data-fk="jm" value="${esc(it.jm)}"></label>
+ <label>Cena netto<input data-fi="${i}" data-fk="net" type="number" step="0.01" value="${esc(it.net)}"></label>
+ <label>VAT<select data-fi="${i}" data-fk="vat">${VATS.map(v=>`<option value="${v}"${v===it.vat?' selected':''}>${v==='np'||v==='zw'?v:v+' %'}</option>`).join('')}</select></label>
+ <div style="display:flex;align-items:end"><button class="btn g s" data-fx="${i}">Usuń pozycję</button></div></div>`).join('')}
+function fvCalc(){const rows=fvItems.map(it=>{const net=num(it.qty)*num(it.net),r=/^\d+$/.test(it.vat)?num(it.vat):0,vat=Math.round(net*r)/100;return{...it,netT:net,vatT:vat,gr:net+vat}});
+ const by={};rows.forEach(r=>{by[r.vat]=by[r.vat]||{n:0,v:0,g:0};by[r.vat].n+=r.netT;by[r.vat].v+=r.vatT;by[r.vat].g+=r.gr});
+ const tot=rows.reduce((s,r)=>({n:s.n+r.netT,v:s.v+r.vatT,g:s.g+r.gr}),{n:0,v:0,g:0});return{rows,by,tot}}
+function fvDoc(){const f=read('fv',fvK),{rows,by,tot}=fvCalc(),cur=f.cur||'PLN',k=num(f.kurs),rc=$('fv_rc').checked,wm=DEMO?'<div class="wm">DEMO</div>':'';
+ $('fv_doc').innerHTML=`${wm}<h3>Faktura VAT nr ${esc(f.no)}</h3>
+ <p style="margin:0 0 10px">Miejsce wystawienia: ${esc(f.place)} · Data wystawienia: ${esc(f.date)} · Data wykonania usługi: ${esc(f.sdate)}</p>
+ <table><tr><td style="width:50%"><span class="lab">Sprzedawca</span><b>${esc(D.set.n)}</b><br>${esc(D.set.adr)}<br>NIP: ${esc(D.set.nip)}</td><td><span class="lab">Nabywca</span><b>${esc(f.buyer)||'–'}</b><br>${esc(f.badr)}<br>NIP: ${esc(f.bnip)}</td></tr></table>
+ <table style="margin-top:10px"><tr><th>Lp.</th><th>Nazwa</th><th>Ilość</th><th>J.m.</th><th>Cena netto</th><th>Wartość netto</th><th>VAT</th><th>Kwota VAT</th><th>Brutto</th></tr>
+ ${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td style="text-align:right">${esc(r.qty)}</td><td>${esc(r.jm)}</td><td style="text-align:right">${fmt(num(r.net),2)}</td><td style="text-align:right">${fmt(r.netT,2)}</td><td>${esc(r.vat)}${/^\d+$/.test(r.vat)?'%':''}</td><td style="text-align:right">${fmt(r.vatT,2)}</td><td style="text-align:right">${fmt(r.gr,2)}</td></tr>`).join('')}
+ ${Object.entries(by).map(([v,x])=>`<tr><td colspan="5" style="text-align:right">w tym ${esc(v)}${/^\d+$/.test(v)?'%':''}</td><td style="text-align:right">${fmt(x.n,2)}</td><td></td><td style="text-align:right">${fmt(x.v,2)}</td><td style="text-align:right">${fmt(x.g,2)}</td></tr>`).join('')}
+ <tr><td colspan="5" style="text-align:right"><b>Razem</b></td><td style="text-align:right"><b>${fmt(tot.n,2)}</b></td><td></td><td style="text-align:right"><b>${fmt(tot.v,2)}</b></td><td style="text-align:right"><b>${fmt(tot.g,2)}</b></td></tr></table>
+ <p style="font-size:18px;margin:12px 0 2px"><b>Do zapłaty: ${fmt(tot.g,2)} ${esc(cur)}</b></p><p style="margin:0">Słownie: ${esc(slownie(tot.g,cur==='PLN'?'złotych':cur.toLowerCase()))}</p>
+ ${cur!=='PLN'&&k?`<p style="margin:4px 0">Kurs ${esc(cur)}: ${fmt(k,4)} PLN · VAT w PLN: <b>${fmt(tot.v*k,2)} PLN</b> · Netto w PLN: ${fmt(tot.n*k,2)} PLN</p>`:''}
+ ${rc?'<p style="margin:4px 0"><b>Odwrotne obciążenie</b></p>':''}
+ <p style="margin:8px 0 0">Sposób zapłaty: ${esc(f.method)} · Termin płatności: <b>${esc(f.pay)}</b><br>Konto: ${esc(D.set.bank)||'–'}</p>
+ ${$('fv_note').value.trim()?`<p style="white-space:pre-wrap">Uwagi: ${esc($('fv_note').value.trim())}</p>`:''}
+ <table style="margin-top:34px"><tr><td style="height:50px;border:0;border-top:1px solid #111;width:50%">Wystawił(a)</td><td style="border:0;border-top:1px solid #111">Odebrał(a)</td></tr></table>`}
+function newFv(o){editFv=null;const c=o?D.clients.find(x=>x.n===o.cli)||{}:{};
+ fill('fv',fvK,{no:nextNo(D.invoices,'FV'),date:today(),sdate:o?(o.d2||'').slice(0,10)||today():today(),place:D.set.miejsce||'',buyer:o?o.cli:'',bnip:c.nip||'',badr:c.adr||'',pay:addDays(today(),num(o?.pay)||30),cur:o?.cur||'PLN',kurs:o?.cur==='EUR'?D.set.eur:'',method:'przelew'});
+ fvItems=[{name:o?`Usługa transportowa: ${o.from} – ${o.to}, zlecenie ${o.no}`:'Usługa transportowa',qty:1,jm:'usł.',net:o?o.price:'',vat:o&&o.cur==='EUR'?'np':'23'}];
+ $('fv_rc').checked=false;$('fv_note').value='';fvItemsUI();fvDoc()}
+function renderInvoices(){$('fvTab').tBodies[0].innerHTML=D.invoices.length?D.invoices.map(f=>{const late=f.st!=='Zapłacona'&&f.pay&&f.pay<today();return`<tr><td><b>${esc(f.no)}</b></td><td>${esc(f.date)}</td><td>${esc(f.buyer)}</td><td class="n">${fmt(f.gross,2)} ${esc(f.cur)}</td><td><span class="tag ${late?'bad':''}">${esc(f.pay)}</span></td>
+ <td><select data-fs="${esc(f.id)}" style="min-height:36px;padding:4px;margin:0">${opts(['Wystawiona','Wysłana','Zapłacona'],f.st)}</select></td><td style="white-space:nowrap"><button class="btn g s" data-fo="${esc(f.id)}">Otwórz</button> <button class="btn g s" data-fd="${esc(f.id)}" aria-label="Usuń">✕</button></td></tr>`}).join(''):'<tr><td colspan="7" class="note">Brak faktur.</td></tr>';
+ const un=D.invoices.filter(f=>f.st!=='Zapłacona');$('fvStats').innerHTML=`<span class="tag">${D.invoices.length} faktur</span><span class="tag org">${un.length} niezapłaconych</span>${un.filter(f=>f.pay<today()).length?`<span class="tag bad">${un.filter(f=>f.pay<today()).length} po terminie</span>`:''}`}
+
+/* ======== e-CMR ======== */
+const cmK=['no','s','r','dest','load','ldate','docs','marks','qty','pack','good','kg','m3','instr','pay','carrier','next','res','place','reg','adrc'];
+const cmL={no:'Numer CMR',s:'1. Nadawca (nazwa, adres, kraj)',r:'2. Odbiorca',dest:'3. Miejsce przeznaczenia',load:'4. Miejsce załadowania',ldate:'4. Data załadowania',docs:'5. Załączone dokumenty',marks:'6. Cechy i numery',qty:'7. Ilość sztuk',pack:'8. Sposób opakowania',good:'9. Rodzaj towaru',kg:'11. Waga brutto kg',m3:'12. Objętość m³',instr:'13. Instrukcje nadawcy',pay:'14. Postanowienia odnośnie przewoźnego',carrier:'16. Przewoźnik',next:'17. Kolejni przewoźnicy',res:'18. Zastrzeżenia przewoźnika',place:'21. Wystawiono w',reg:'Nr rejestracyjny pojazdu',adrc:'ADR – klasa / UN'};
+const SIG=[['s','22. Nadawca'],['c','23. Przewoźnik'],['r','24. Odbiorca']];
+let curCmr=null,sigTmp={};
+function cmStatus(c,sg){sg=sg||{};return sg.r?'Dostarczony':sg.s&&sg.c?'W drodze (załadowany)':'Utworzony'}
+function newCmr(o){curCmr=uid();sigTmp={};const c=o?D.clients.find(x=>x.n===o.cli):null;
+ fill('cm',cmK,{no:nextNo(D.cmr,'CMR'),s:o?(c?c.n+', '+c.adr:o.from):'',r:'',dest:o?o.to:'',load:o?o.from:'',ldate:o?(o.d1||'').slice(0,10):today(),docs:o?'Zlecenie '+o.no:'',qty:'',pack:'palety EUR',good:o?o.good:'',kg:o&&o.t?num(o.t)*1000:'',m3:'',instr:'',pay:'Przewoźne opłaca nadawca',carrier:o?o.car||D.set.n:D.set.n,next:'',res:'',place:D.set.miejsce||'',reg:o?o.reg:'',adrc:o&&o.adr==='Tak'?'':'nie dotyczy'});
+ SIG.forEach(([k])=>clearSig(k,true));cmDoc()}
+function cmDoc(){const c=read('cm',cmK),wm=DEMO?'<div class="wm">DEMO</div>':'',bx=(k,w)=>`<div${w?' class="w"':''}><span class="no">${esc(cmL[k])}</span><br>${esc(c[k])||'&nbsp;'}</div>`;
+ const sg=k=>{const s=sigTmp[k];return s?`<img src="${s.img}" alt="podpis"><span class="lab">${esc(s.name)} · ${esc(new Date(s.t).toLocaleString('pl-PL'))}</span>`:'<span class="lab">brak podpisu</span>'};
+ $('cm_doc').innerHTML=`${wm}<h3 style="border-color:#c0261b;color:#c0261b">Międzynarodowy samochodowy list przewozowy CMR</h3><p style="margin:-4px 0 10px">Nr ${esc(c.no)} · status: <b>${esc(cmStatus(c,sigTmp))}</b></p>
+ <div class="cmr">${bx('s')}${bx('carrier')}${bx('r')}${bx('next')}${bx('dest')}${bx('res')}<div><span class="no">4. Miejsce i data załadowania</span><br>${esc(c.load)} · ${esc(c.ldate)}</div>${bx('docs')}
+ <div class="w"><span class="no">6–12. Towar</span><br>Cechy: ${esc(c.marks)||'–'} · Ilość: ${esc(c.qty)||'–'} · Opakowanie: ${esc(c.pack)||'–'} · Rodzaj: <b>${esc(c.good)||'–'}</b> · Waga brutto: ${esc(c.kg)||'–'} kg · Objętość: ${esc(c.m3)||'–'} m³ · ADR: ${esc(c.adrc)||'–'}</div>
+ ${bx('instr')}${bx('pay')}<div><span class="no">21. Wystawiono w</span><br>${esc(c.place)} · ${esc(c.ldate)}</div><div><span class="no">Pojazd</span><br>${esc(c.reg)||'–'}</div>
+ <div><span class="no">22. Nadawca</span>${sg('s')}</div><div><span class="no">23. Przewoźnik</span>${sg('c')}</div><div class="w"><span class="no">24. Przesyłkę otrzymano</span>${sg('r')}</div></div>`}
+function sigUI(){$('sigs').innerHTML=SIG.map(([k,l])=>`<div><label>${l}</label><canvas class="sig" id="sig_${k}" aria-label="Pole podpisu ${l}"></canvas><input id="sn_${k}" placeholder="Imię i nazwisko" style="margin-top:6px"><div class="row" style="margin:6px 0"><button class="btn s" data-sg="${k}">Zatwierdź podpis</button><button class="btn g s" data-sc="${k}">Wyczyść</button></div><span class="note" id="ss_${k}"></span></div>`).join('');
+ SIG.forEach(([k])=>{const cv=$('sig_'+k);let drawing=false,last=null;const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  cv.addEventListener('pointerdown',e=>{drawing=true;last=pos(e);cv.setPointerCapture(e.pointerId);cv.dataset.dirty=1});
+  cv.addEventListener('pointermove',e=>{if(!drawing)return;const p=pos(e),x=cv.getContext('2d');x.strokeStyle='#0b1f66';x.lineWidth=2.4;x.lineCap='round';x.beginPath();x.moveTo(...last);x.lineTo(...p);x.stroke();last=p});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>cv.addEventListener(ev,()=>drawing=false))})}
+function sizeSigs(){SIG.forEach(([k])=>{const cv=$('sig_'+k);if(cv&&cv.width!==360){cv.width=360;cv.height=120}})}
+function clearSig(k,all){const cv=$('sig_'+k);if(cv){cv.width=360;cv.height=120;cv.dataset.dirty=''}if(all){delete sigTmp[k];$('sn_'+k).value='';$('ss_'+k).textContent=''}}
+function sigInfo(){SIG.forEach(([k])=>{const s=sigTmp[k];$('ss_'+k).textContent=s?`Podpisano: ${s.name}, ${new Date(s.t).toLocaleString('pl-PL')}`:''})}
+function renderCmr(){$('cmTab').tBodies[0].innerHTML=D.cmr.length?D.cmr.map(c=>`<tr><td><b>${esc(c.no)}</b></td><td>${esc(c.load)} → ${esc(c.dest)}</td><td>${esc(c.reg)}</td><td>${esc(c.ldate)}</td><td><span class="tag ${c.st==='Dostarczony'?'ok':c.st==='Utworzony'?'':'org'}">${esc(c.st)}</span></td><td style="white-space:nowrap"><button class="btn g s" data-co="${esc(c.id)}">Otwórz</button> <button class="btn g s" data-cd="${esc(c.id)}" aria-label="Usuń">✕</button></td></tr>`).join(''):'<tr><td colspan="6" class="note">Brak listów CMR.</td></tr>'}
+
+/* ======== MOJE GIEŁDY ======== */
+const MF=[['','— pomiń —'],['from','Załadunek'],['to','Rozładunek'],['d1','Data załadunku'],['d2','Data rozładunku'],['km','km'],['t','Waga t'],['ldm','LDM'],['veh','Pojazd'],['price','Stawka'],['ct','Kontakt / firma']];
+let pasteSlot=null,pasteRows=[],pasteHead=false;
+function renderSlots(){$('slots').innerHTML=D.slots.map((s,i)=>{const ex=EX.find(e=>e.n===s.ex),n=D.offers.filter(o=>o.slot===i).length;return`<div class="box" style="border-top:5px solid ${esc(s.col)}">
+ <div class="f"><label>Giełda ${i+1}<select data-sl="${i}" data-sk="ex"><option value="">— wybierz —</option>${opts(EX.map(e=>e.n),s.ex)}</select></label>
+ <label>Twoje konto (podpis)<input data-sl="${i}" data-sk="acc" value="${esc(s.acc)}" placeholder="login lub e-mail"></label></div>
+ ${s.ex?`<p class="note" style="margin:8px 0">${n} ładunków · ostatnio wklejone: ${esc(s.last)||'nigdy'}</p>
+ <div class="row" style="margin:0"><a class="btn o s" href="${ex?ex.u:'#'}" target="_blank" rel="noopener">Zaloguj na ${esc(s.ex)} ↗</a><button class="btn s" data-pv="${i}">Wklej ładunki</button>${n?`<button class="btn g s" data-pc="${i}">Wyczyść</button>`:''}</div>`:'<p class="note">Wybierz giełdę, na której masz konto.</p>'}</div>`}).join('')}
+function splitRows(txt){const L=txt.split(/\r?\n/).map(l=>l.replace(/\s+$/,'')).filter(l=>l.trim());if(!L.length)return[];
+ const sep=L[0].includes('\t')?'\t':L[0].includes(';')?';':L.some(l=>l.includes('\t'))?'\t':/\s{3,}/.test(L[0])?/\s{3,}/:',';return L.map(l=>l.split(sep).map(c=>c.trim()))}
+function guessMap(rows){const h=rows[0],cols=Math.max(...rows.map(r=>r.length));pasteHead=h.some(c=>/za[łl]ad|roz[łl]ad|from|to$|data|date|cena|stawka|price|km|waga|weight|kontakt|firma/i.test(c))&&!h.some(c=>/\d{2}[.\-/]\d{2}/.test(c));
+ const sample=pasteHead?rows.slice(1,6):rows.slice(0,5),m=[],used=new Set();
+ for(let c=0;c<cols;c++){const hh=pasteHead?(h[c]||'').toLowerCase():'',v=sample.map(r=>r[c]||'').join(' ');let g='';
+  if(hh){if(/roz[łl]ad|dokąd|destin|unload|^do$|^to$/.test(hh))g='to';else if(/za[łl]ad|skąd|origin|^z$|from|loading/.test(hh))g='from';else if(/ldm/.test(hh))g='ldm';else if(/data|date|termin/.test(hh))g='d1';else if(/km|dyst|dist/.test(hh))g='km';else if(/wag|weight|ton/.test(hh))g='t';else if(/pojazd|vehicle|auto|typ|nadwozie/.test(hh))g='veh';else if(/cena|stawka|price|fracht|freight/.test(hh))g='price';else if(/kontakt|firma|company|contact|zleceniod/.test(hh))g='ct'}
+  else{if(/\d{1,2}[.\-/]\d{1,2}([.\-/]\d{2,4})?/.test(v)&&!/[A-Za-z]{3}/.test(v))g='d1';else if(/(€|eur|pln|zł)/i.test(v))g='price';else if(/\b(PL|DE|FR|NL|CZ|IT|ES|BE|AT|SK|HU|LT|RO)\b/.test(v))g=used.has('from')?'to':'from';else if(/ldm/i.test(v))g='ldm';else if(/\bt\b|ton/i.test(v))g='t';else if(/^\s*[\d\s]+\s*(km)?\s*$/i.test(sample[0]?.[c]||''))g='km'}
+  if(g&&g!=='d1'&&used.has(g))g='';if(g==='d1'&&used.has('d1'))g='d2';used.add(g);m.push(g)}return m}
+function renderMap(){const slot=D.slots[pasteSlot];pasteRows=splitRows($('pasteTxt').value);if(!pasteRows.length){$('mapBox').innerHTML='';return}
+ const g=guessMap(pasteRows),m=slot.map&&slot.map.length===g.length?slot.map.slice():g;slot._m=m;
+ const cols=m.length,prev=pasteRows.slice(pasteHead?1:0,pasteHead?4:3);
+ $('mapBox').innerHTML=`<p class="note" style="margin:10px 0 4px">Sprawdź, co jest w której kolumnie (program zgadł sam i zapamięta Twój wybór dla tej giełdy). Rozpoznano ${pasteRows.length-(pasteHead?1:0)} wierszy.</p>
+ <div class="scroll"><table><tr>${m.map((g,c)=>`<th style="min-width:130px"><select data-mc="${c}" style="min-height:36px;padding:4px;margin:0">${MF.map(([k,l])=>`<option value="${k}"${k===g?' selected':''}>${l}</option>`).join('')}</select></th>`).join('')}</tr>
+ ${prev.map(r=>`<tr>${Array.from({length:cols},(_,c)=>`<td>${esc(r[c]||'')}</td>`).join('')}</tr>`).join('')}</table></div>`}
+const parsePrice=s=>{const t=String(s||''),cur=/pln|zł|zl/i.test(t)?'PLN':'EUR',n=num(t.replace(/[^\d,.\s]/g,'').replace(/\s/g,'').replace(/\.(?=\d{3}\b)/g,''));return[n,cur]};
+const parseDate=s=>{const t=String(s||'');let m=/(\d{4})-(\d{2})-(\d{2})/.exec(t);if(m)return m[0];m=/(\d{1,2})[.\-/](\d{1,2})(?:[.\-/](\d{2,4}))?/.exec(t);if(!m)return t;const y=m[3]?(m[3].length===2?'20'+m[3]:m[3]):new Date().getFullYear();return`${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`};
+function importPaste(){const i=pasteSlot,s=D.slots[i],m=s._m||[];if(!pasteRows.length){toast('Wklej najpierw ładunki');return}if(!m.includes('from')||!m.includes('to')){toast('Wskaż kolumny Załadunek i Rozładunek');return}
+ const rows=pasteRows.slice(pasteHead?1:0),now=Date.now();let n=0;if($('pasteRepl').checked)D.offers=D.offers.filter(o=>o.slot!==i);
+ rows.forEach((r,ri)=>{const o={id:uid(),src:s.ex,slot:i,imp:now-ri,type:'Ładunek',st:'Nowa',cur:'EUR'};m.forEach((g,c)=>{if(!g)return;const v=r[c]||'';
+  if(g==='price'){const[p,cu]=parsePrice(v);o.price=p;o.cur=cu}else if(g==='d1'||g==='d2')o[g]=parseDate(v);else if(['km','t','ldm'].includes(g))o[g]=num(String(v).replace(/[^\d,.]/g,''));else o[g]=o[g]?o[g]+' '+v:v});
+  if(o.from&&o.to){D.offers.unshift(o);n++}});
+ s.map=m.slice();delete s._m;s.last=new Date().toLocaleString('pl-PL');persist('slots');persist('offers');$('pasteBox').hidden=true;$('pasteTxt').value='';$('mapBox').innerHTML='';renderSlots();renderMerged();renderOffers();toast(`Dodano ${n} ładunków z ${s.ex}`)}
+const coordsOf=o=>{if(!o.a)o.a=geo(o.from);if(!o.b)o.b=geo(o.to);return o.a&&o.b};
+const ageTxt=o=>{if(!o.imp)return'';const s=Math.round((Date.now()-o.imp)/1000);return s<60?s+' s temu':s<3600?Math.round(s/60)+' min temu':new Date(o.imp).toLocaleString('pl-PL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};
+const leftTxt=o=>o.exp&&!o.mine?Math.max(0,Math.round((o.exp-Date.now())/1000)):null;
+let mgList=[],mgSig='',mapFocus=null;
+function startOrder(o){newOrder();fill('z',['from','to','t','ldm','veh','price','cur'],o);if(o.d1)$('z_d1').value=o.d1+'T08:00';if(o.d2)$('z_d2').value=o.d2+'T08:00';renderDoc();location.hash='zlecenie'}
+function renderMerged(force){const q=$('mg_q').value.toLowerCase(),fc=$('mg_from').value.trim().toUpperCase(),tc=$('mg_to').value.trim().toUpperCase(),mn=num($('mg_min').value),so=$('mg_sort').value;
+ const act=D.slots.map((s,i)=>s.ex?i:-1).filter(i=>i>=0);
+ let L=D.offers.filter(o=>o.slot!=null&&act.includes(o.slot)&&!o.mine&&o.st!=='Odrzucona'&&(!q||JSON.stringify(o).toLowerCase().includes(q))&&(!fc||String(o.from).toUpperCase().startsWith(fc))&&(!tc||String(o.to).toUpperCase().startsWith(tc))&&(!mn||ppk(o)>=mn));
+ L.sort((a,b)=>so==='ppk'?ppk(b)-ppk(a):so==='price'?toEUR(b.price,b.cur)-toEUR(a.price,a.cur):so==='d1'?String(a.d1).localeCompare(String(b.d1)):(b.imp||0)-(a.imp||0));
+ mgList=L;const sig=L.map(o=>o.id).join()+'|'+act.join()+'|'+D.offers.filter(o=>o.mine).length;
+ if(force===false&&sig===mgSig){tickAges();return}mgSig=sig;
+ $('mgTab').tBodies[0].innerHTML=L.length?L.map(o=>{const s=D.slots[o.slot],p=ppk(o),fresh=o.sim&&Date.now()-o.imp<3000;return`<tr class="${fresh?'fresh':''}" style="box-shadow:inset 5px 0 0 ${esc(s.col)}"><td><b style="color:${esc(s.col)}">${esc(o.src)}</b><br><span class="note" data-age="${esc(o.id)}">${ageTxt(o)}</span>${o.st!=='Nowa'?`<br><span class="tag org">${esc(o.st)}</span>`:''}</td>
+ <td>${esc(o.from)}<br><span class="note">${esc(o.d1)}</span></td><td>${esc(o.to)}<br><span class="note">${esc(o.d2)}</span></td><td class="n">${o.km?fmt(o.km):'–'}</td>
+ <td>${o.t?esc(o.t)+' t':''}${o.ldm?' · '+esc(o.ldm)+' LDM':''}<br><span class="note">${esc(o.veh)}</span></td><td class="n"><b>${o.price?fmt(o.price)+' '+esc(o.cur):'–'}</b></td>
+ <td class="n">${p?`<span class="tag ${p>=1.2?'ok':p<0.9?'bad':''}">${fmt(p,2)}</span>`:'–'}</td><td>${esc(o.ct)}<br><span class="note" data-left="${esc(o.id)}"></span></td>
+ <td style="white-space:nowrap"><button class="btn o s" data-mt="${esc(o.id)}">Zabierz</button> <button class="btn g s" data-mm="${esc(o.id)}">Mapa</button> <button class="btn g s" data-mx="${esc(o.id)}" aria-label="Odrzuć">✕</button></td></tr>`}).join(''):`<tr><td colspan="9" class="note">${act.length?(DEMO?'Za chwilę wpadną nowe ładunki…':'Brak ładunków – kliknij „Wklej ładunki” przy giełdzie.'):'Wybierz powyżej giełdy, na których masz konto.'}</td></tr>`;
+ $('mgStats').innerHTML=act.map(i=>`<span class="tag" style="border-color:${esc(D.slots[i].col)}">${esc(D.slots[i].ex)}: ${D.offers.filter(o=>o.slot===i&&!o.mine&&o.st!=='Odrzucona').length}</span>`).join('')+`<span class="tag">razem w oknie: ${L.length}</span>`;
+ tickAges();renderMine();drawMap()}
+function tickAges(){mgList.forEach(o=>{const a=document.querySelector(`[data-age="${CSS.escape(o.id)}"]`);if(a)a.textContent=ageTxt(o);const l=document.querySelector(`[data-left="${CSS.escape(o.id)}"]`),t=leftTxt(o);if(l)l.innerHTML=t==null?'':`<span class="${t<20?'tag bad':'tag'}">znika za ${t} s</span>`})}
+function renderMine(){const M=D.offers.filter(o=>o.mine);$('mineBox').hidden=!M.length;if(!M.length)return;
+ const val=M.reduce((s,o)=>s+toEUR(o.price,o.cur),0),km=M.reduce((s,o)=>s+num(o.km),0);
+ $('mineStats').innerHTML=`<span class="tag ok">${M.length} zabranych</span><span class="tag">wartość ${fmt(val)} EUR</span><span class="tag">${fmt(km)} km</span><span class="tag">średnio ${km?fmt(val/km,2):'–'} €/km</span>`;
+ $('mineList').innerHTML=M.slice().sort((a,b)=>(b.taken||0)-(a.taken||0)).map(o=>`<div class="mine"><div><b style="color:${esc(D.slots[o.slot]?.col||'var(--ink)')}">${esc(o.src)}</b> · ${esc(o.from)} → ${esc(o.to)} · <b>${fmt(o.price)} ${esc(o.cur)}</b> <span class="note">${o.km?fmt(o.km)+' km · ':''}${esc(o.d1)}</span></div>
+ <div style="white-space:nowrap"><button class="btn s" data-mz="${esc(o.id)}">→ Zlecenie</button> <button class="btn g s" data-mm="${esc(o.id)}">Mapa</button> <button class="btn g s" data-mu="${esc(o.id)}">Oddaj</button></div></div>`).join('')}
+
+function onMg(e){const b=e.target.closest('button');if(!b)return;const id=b.dataset.mt||b.dataset.mm||b.dataset.mx||b.dataset.mz||b.dataset.mu;const o=D.offers.find(x=>x.id===id);if(!o)return;
+ if(b.dataset.mt)takeOffer(id);
+ if(b.dataset.mm){focusMap(id);$('map').scrollIntoView({behavior:'smooth',block:'center'})}
+ if(b.dataset.mx){o.st='Odrzucona';persist('offers');renderMerged();renderOffers()}
+ if(b.dataset.mu){o.mine=false;o.st='Nowa';if(o.sim)o.exp=Date.now()+60000;persist('offers');renderMerged();renderOffers()}
+ if(b.dataset.mz)startOrder(o)}
+/* ======== MAPA ======== */
+let mapCh=null,mapState='idle';
+const loadScript=u=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+let mapErr=0;
+function mapVisible(){return $('s-moje-gieldy').classList.contains('on')&&$('map').offsetWidth>0}
+function killMap(){if(mapCh){try{mapCh.dispose()}catch(e){}mapCh=null}if(mapState==='ok')mapState='idle'}
+addEventListener('error',e=>{if(mapCh&&(!e.filename||/echarts|jsdelivr/.test(e.filename)||e.message==='Script error.')){e.preventDefault();if(++mapErr>=3){killMap();mapState='fail';drawMap()}}},true);
+async function ensureMap(){if(mapState==='fail'||mapState==='loading'||mapCh||!mapVisible())return;
+ if(!window.echarts){mapState='loading';drawMap();
+  try{await Promise.race([(async()=>{await loadScript('https://cdn.jsdelivr.net/npm/echarts@4.9.0/dist/echarts.min.js');await loadScript('https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/world.js')})(),new Promise((_,r)=>setTimeout(()=>r('timeout'),12000))])}catch(e){}
+  if(!window.echarts){mapState='fail';drawMap();return}}
+ if(!mapVisible()){mapState='idle';return}
+ try{$('map').innerHTML='';mapCh=window.echarts.init($('map'));
+  mapCh.setOption({backgroundColor:'#10151d',tooltip:{trigger:'item',backgroundColor:'#1d222b',borderColor:'#2a303b',textStyle:{color:'#e9edf3'},formatter:p=>p.data&&p.data.tip?p.data.tip:''},
+   geo:{map:'world',roam:true,center:[14,50],zoom:5.2,scaleLimit:{min:1,max:30},itemStyle:{areaColor:'#1a2029',borderColor:'#3a4352',borderWidth:.8},emphasis:{itemStyle:{areaColor:'#222a35'},label:{show:false}},label:{show:false}},series:[]});
+  mapCh.on('click',p=>{if(p.data&&p.data.id)focusMap(p.data.id)});mapState='ok'}catch(e){killMap();mapState='fail'}drawMap()}
+if(window.ResizeObserver)new ResizeObserver(()=>{if(mapCh){if(mapVisible()){try{mapCh.resize()}catch(e){}}else killMap()}}).observe(document.body);
+function mapItems(){const M=D.offers.filter(o=>o.mine);return mgList.slice(0,60).concat(M).filter(coordsOf)}
+function tip(o){return`<b>${esc(o.src)}</b><br>${esc(o.from)} → ${esc(o.to)}<br>${o.price?fmt(o.price)+' '+esc(o.cur):''}${o.km?' · '+fmt(o.km)+' km':''}`}
+function drawMap(){if(!$('map'))return;const L=mapItems();
+ if(mapState==='ok'&&mapCh){if(!mapVisible()){killMap();return}try{const lines=L.map(o=>{const f=o.id===mapFocus,c=o.mine?'#3ecf8e':D.slots[o.slot]?.col||'#5b8cff';return{id:o.id,tip:tip(o),coords:[o.a,o.b],lineStyle:{color:c,width:f?4:o.mine?2.4:1.4,opacity:f?1:o.mine?.95:.55,curveness:.18}}});
+  const pts=[];L.forEach(o=>{pts.push({id:o.id,tip:tip(o),value:o.a,itemStyle:{color:D.slots[o.slot]?.col||'#5b8cff'}});pts.push({id:o.id,tip:tip(o),value:o.b,itemStyle:{color:'#e9edf3'}})});
+  mapCh.setOption({series:[{type:'lines',coordinateSystem:'geo',zlevel:1,effect:{show:true,period:5,trailLength:.15,symbolSize:4,color:'#fff'},data:lines},{type:'scatter',coordinateSystem:'geo',zlevel:2,symbolSize:6,data:pts}]})}catch(e){killMap();mapState='fail'}if(mapState==='ok')return}
+ /* mapa uproszczona – gdy brak internetu */
+ const W=$('map').clientWidth||600,H=$('map').clientHeight||400,x=lon=>(lon+12)/48*W,y=lat=>(63-lat)/28*H;let s='';
+ for(let lo=-10;lo<=35;lo+=5)s+=`<line x1="${x(lo)}" y1="0" x2="${x(lo)}" y2="${H}" stroke="#1d242e"/>`;for(let la=36;la<=62;la+=4)s+=`<line x1="0" y1="${y(la)}" x2="${W}" y2="${y(la)}" stroke="#1d242e"/>`;
+ ['Warszawa','Berlin','Paris','Madrid','Roma','Wien','Praha','Budapest','London','Amsterdam','København','Stockholm','Vilnius','Bucureşti','Milano','Lyon','Hamburg','München'].forEach(n=>{const c=CITY.find(v=>v.n===n);s+=`<circle cx="${x(c.x)}" cy="${y(c.y)}" r="2.5" fill="#566070"/><text x="${x(c.x)+5}" y="${y(c.y)-4}" fill="#6b7586" font-size="11" font-family="Barlow,sans-serif">${esc(n)}</text>`});
+ L.forEach(o=>{const f=o.id===mapFocus,c=o.mine?'#3ecf8e':D.slots[o.slot]?.col||'#5b8cff';s+=`<line x1="${x(o.a[0])}" y1="${y(o.a[1])}" x2="${x(o.b[0])}" y2="${y(o.b[1])}" stroke="${esc(c)}" stroke-width="${f?4:1.6}" opacity="${f?1:.6}"/><circle cx="${x(o.a[0])}" cy="${y(o.a[1])}" r="4" fill="${esc(c)}"/><circle cx="${x(o.b[0])}" cy="${y(o.b[1])}" r="3.5" fill="#e9edf3"/>`});
+ $('map').innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg><div class="note" style="position:absolute;left:10px;bottom:6px">${mapState==='loading'?'Ładowanie mapy…':'Mapa uproszczona – pełna mapa wymaga internetu'}</div>`}
+function focusMap(id){const o=D.offers.find(x=>x.id===id);if(!o)return;mapFocus=id;coordsOf(o);drawMap();
+ if(mapState==='ok'&&mapCh&&o.a&&o.b)try{mapCh.setOption({geo:{center:[(o.a[0]+o.b[0])/2,(o.a[1]+o.b[1])/2],zoom:Math.max(3,Math.min(9,26/Math.max(4,Math.abs(o.a[0]-o.b[0])+Math.abs(o.a[1]-o.b[1]))))}})}catch(e){}
+ const g=`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(o.from)}&destination=${encodeURIComponent(o.to)}&travelmode=driving`;
+ const straight=o.a&&o.b?Math.round(hav(o.a,o.b)):0;
+ $('mapInfo').innerHTML=`<b style="color:${esc(D.slots[o.slot]?.col||'var(--ink)')}">${esc(o.src)}</b><h3 style="margin:6px 0">${esc(o.from)} → ${esc(o.to)}</h3>
+ <div class="kv"><span>Dystans</span><b>${o.km?fmt(o.km)+' km':'–'}</b></div>${straight?`<div class="kv"><span>W linii prostej</span><b>${fmt(straight)} km</b></div>`:''}
+ <div class="kv"><span>Stawka</span><b>${o.price?fmt(o.price)+' '+esc(o.cur):'–'}</b></div><div class="kv"><span>€/km</span><b>${ppk(o)?fmt(ppk(o),2):'–'}</b></div>
+ <div class="row"><a class="btn o s" href="${g}" target="_blank" rel="noopener">Trasa w Google Maps ↗</a>${o.mine?'':`<button class="btn s" data-mt="${esc(o.id)}">Zabierz</button>`}</div>
+ ${inArtifact()?'':`<iframe class="gframe" loading="lazy" title="Mapa Google" src="https://maps.google.com/maps?saddr=${encodeURIComponent(o.from)}&daddr=${encodeURIComponent(o.to)}&output=embed"></iframe>`}
+ ${o.a&&o.b?'':'<p class="note">Nie rozpoznano miasta na mapie – trasę zobaczysz w Google Maps.</p>'}`}
+function takeOffer(id){const o=D.offers.find(x=>x.id===id);if(!o||o.mine)return;o.mine=true;o.taken=Date.now();o.st='Przyjęta';delete o.exp;persist('offers');renderMerged();renderOffers();toast(`Zabrano: ${o.from} → ${o.to}`)}
+
+/* ======== ODŚWIEŻANIE + SYMULACJA GIEŁDY (DEMO) ======== */
+const SIMF=['Trans-Pol Logistics','Euro Cargo Sp. z o.o.','LKW Spedition GmbH','Baltic Freight','Fracht Mazowsze','Iberia Trans S.L.','Alpen Logistik','Nordic Haul AB','Danubia Cargo','Vistula Trans','Rhein Spedition','Carpathia Log','Adriatic Freight','Silesia Trans','Benelux Road BV'];
+const SIMV=['Plandeka 13,6','Plandeka 13,6','Mega','Chłodnia','Bus plandeka 10 EP','Solówka 12 t','Platforma','Zestaw 120 m³'];
+const SIMG=['palety EUR','AGD','meble','napoje','stal','opony','papier','chemia (bez ADR)','owoce','elektronika'];
+let simOn=false,refT=null,nextRef=0,simCount=0,lastAdded=0,lastGone=0,lastRef=0;
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+const refSec=()=>{const v=D.set.refresh;return v==null||v===''?40:num(v)};
+function simLoad(){const act=D.slots.map((s,i)=>s.ex?i:-1).filter(i=>i>=0);if(!act.length)return;
+ const pl=CITY.filter(c=>c.c==='PL'),eu=CITY.filter(c=>c.c!=='PL');const r=Math.random();
+ const A=r<.45?pick(pl):r<.85?pick(eu):pick(pl),B0=r<.45?pick(eu):r<.85?pick(pl):pick(pl);const B=B0===A?pick(eu):B0;
+ const a=[A.x,A.y],b=[B.x,B.y],km=Math.max(60,Math.round(hav(a,b)*1.22/5)*5),veh=pick(SIMV),bus=/Bus/.test(veh);
+ const rate=bus?rnd(.55,.95):rnd(.85,1.65),cur=A.c==='PL'&&B.c==='PL'?'PLN':'EUR',price=Math.max(250,Math.round(km*rate*(cur==='PLN'?4.25:1)/10)*10);
+ const d1=addDays(today(),Math.floor(rnd(0,3))),t=bus?+rnd(.3,1).toFixed(1):+rnd(2,24).toFixed(1);
+ const o={id:uid(),sim:1,src:D.slots[pick(act)].ex,type:'Ładunek',from:`${A.c} ${A.n}`,to:`${B.c} ${B.n}`,a,b,d1,d2:addDays(d1,Math.max(1,Math.round(km/650))),km,t,ldm:bus?+rnd(2,4.8).toFixed(1):+(Math.min(13.6,t/24*13.6+rnd(0,3))).toFixed(1),veh,price,cur,ct:pick(SIMF)+', '+pick(SIMG),st:'Nowa',imp:Date.now(),exp:Date.now()+rnd(1.5,4)*Math.max(20,refSec())*1000};
+ o.slot=D.slots.findIndex(s=>s.ex===o.src);D.offers.unshift(o);simCount++}
+function refreshNow(){const now=Date.now();lastAdded=0;lastGone=0;
+ if(DEMO&&simOn){const before=D.offers.length;D.offers=D.offers.filter(o=>!(o.sim&&!o.mine&&o.exp&&o.exp<now));lastGone=before-D.offers.length;
+  const n=1+Math.floor(Math.random()*4);for(let i=0;i<n;i++){simLoad();D.offers[0].imp=now-i*700}lastAdded=n;
+  const sims=D.offers.filter(o=>o.sim&&!o.mine);if(sims.length>45){const old=new Set(sims.slice(45).map(o=>o.id));D.offers=D.offers.filter(o=>!old.has(o.id))}}
+ spRefresh();if(apiOn())apiPull();lastRef=now;nextRef=now+refSec()*1000;mgSig='';if(!$('slots').contains(document.activeElement))renderSlots();if(location.hash.slice(1)==='moje-gieldy'||!location.hash)renderMerged();liveInfo()}
+function liveInfo(){const r=refSec(),left=Math.max(0,Math.ceil((nextRef-Date.now())/1000));
+ $('liveInfo').innerHTML=(DEMO?(simOn?'<span class="tag ok">NA ŻYWO</span> ':'<span class="tag">zatrzymana</span> '):'<span class="tag">Okno ładunków</span> ')+
+ (r?`odświeżenie za <b>${left} s</b>`:'odświeżanie wyłączone')+(lastRef?` · ostatnio ${new Date(lastRef).toLocaleTimeString('pl-PL')}`:'')+(DEMO&&lastRef?` · nowe: <b>${lastAdded}</b>, zabrane przez innych: ${lastGone}`:'')+` · zabrane przez Ciebie: <b>${D.offers.filter(o=>o.mine).length}</b>`+(apiOn()?(apiStat?(apiStat.ok?` · <span class="tag ok">serwer: +${apiStat.added} nowych</span>`:` · <span class="tag bad">serwer: ${esc(apiStat.err)}</span>`):' · łączenie z serwerem…'):'')}
+function refTick(){if(refSec()&&Date.now()>=nextRef)refreshNow();else liveInfo();tickAges()}
+function setRefresh(v){D.set.refresh=num(v);persist('set');$('refSel').value=String(D.set.refresh);$('u_ref').value=String(D.set.refresh);nextRef=Date.now()+refSec()*1000;liveInfo()}
+function liveStart(){$('refSel').value=String(refSec());$('u_ref').value=String(refSec());
+ $('liveNote').textContent=apiOn()?'Nowe ładunki i wolne auta wpadają automatycznie z Twojego serwera giełd przy każdym odświeżeniu.':DEMO?'Symulacja demo: po każdym odświeżeniu wpadają nowe ładunki z podpiętych giełd, a część znika, bo zabrali je inni przewoźnicy. Kliknij „Zabierz”, zanim ktoś Cię uprzedzi.':'Automatyczne dopisywanie nowych ładunków zadziała po podłączeniu oficjalnego API giełdy (płatne API mają m.in. Trans.eu i TIMOCOM) – mogę to dorobić, gdy dostaniesz dostęp. Do tego czasu odświeżanie porządkuje okno, a nowe ładunki dodajesz przyciskiem „Wklej ładunki”.';
+ if(DEMO){$('liveBtn').hidden=false;simStart()}nextRef=Date.now()+refSec()*1000;clearInterval(refT);refT=setInterval(refTick,1000);liveInfo()}
+function simStart(){simOn=true;if(!D.trucks.length)for(let i=0;i<10;i++){simTruck();D.trucks[0].imp-=i*20000}$('liveBtn').textContent='Zatrzymaj giełdę';if(!simCount){for(let i=0;i<6;i++){simLoad();D.offers[0].imp-=i*15000}mgSig='';renderMerged()}liveInfo()}
+function simStop(){simOn=false;$('liveBtn').textContent='Uruchom giełdę';liveInfo()}
+
+/* ======== SZUKAJ PRZEWOŹNIKA ======== */
+const SPF=['Trans-Kowal','Auto-Trans Nowak','Wielkopolska Logistyka','Eko-Trans','Mazur Transport','LKW Müller','Baltic Wheels','Spedimex Trucking','Kargo Lublin','Śląsk-Tir','Danube Road','Iber Camion','Polar Chłodnie','TirPol','Express Bus 24','Nord Trans','Kraków Cargo','Fracht-Bud'];
+const SPV=['Plandeka 13,6','Plandeka 13,6','Mega','Chłodnia','Bus plandeka 10 EP','Bus blaszak','Solówka 12 t','Platforma','Zestaw 120 m³'];
+const SPD=['dowolny','dowolny','DE','NL / BE','FR','IT','PL','Skandynawia','CZ / SK / HU','powrót do PL'];
+let askT=null;
+function simTruck(){const pl=CITY.filter(c=>c.c==='PL'),C=Math.random()<.65?pick(pl):pick(CITY),n=pick(SPF),j=()=>Math.floor(rnd(0,9.99));
+ D.trucks.unshift({id:uid(),sim:1,n,city:`${C.c} ${C.n}`,a:[C.x+rnd(-.15,.15),C.y+rnd(-.1,.1)],veh:pick(SPV),av:addDays(today(),Math.floor(rnd(0,3))),dir:pick(SPD),tel:`+48 5${j()}${j()} ${j()}${j()}${j()} ${j()}${j()}${j()}`,nip:Array.from({length:10},j).join(''),r:String(Math.random()<.6?5:Math.random()<.7?4:3),ocp:Math.random()<.9?addDays(today(),Math.floor(rnd(15,400))):addDays(today(),-Math.floor(rnd(1,60))),rate:+rnd(.85,1.3).toFixed(2),imp:Date.now(),exp:Date.now()+rnd(2,5)*Math.max(20,refSec())*1000})}
+function spRefresh(){if(!DEMO||!simOn)return;const now=Date.now();D.trucks=D.trucks.filter(t=>!(t.sim&&t.exp&&t.exp<now));const n=1+Math.floor(Math.random()*3);for(let i=0;i<n;i++)simTruck();if(D.trucks.length>60)D.trucks.length=60;spSig='';if(location.hash.slice(1)==='szukaj-przewoznika')renderSP()}
+let spSig='';
+function spList(){const from=geo($('sp_from').value),R=num($('sp_r').value),v=$('sp_v').value.toLowerCase(),mn=num($('sp_min').value),oc=$('sp_ocp').checked;
+ const base=D.carriers.map(c=>({id:'c_'+c.id,own:1,n:c.n,city:c.fl||'',a:geo(c.fl),veh:c.fl||'',av:'',dir:c.fl||'',tel:c.tel,mail:c.mail,nip:c.nip,r:c.r,ocp:c.ocp}));
+ return D.trucks.concat(base).map(t=>{if(!t.a&&t.city)t.a=geo(t.city);const dist=from&&t.a?Math.round(hav(from,t.a)*1.2):null;return{...t,dist}})
+  .filter(t=>(!v||fold(t.veh).includes(fold(v)))&&(+t.r||0)>=mn&&(!oc||(t.ocp&&daysTo(t.ocp)>=0))&&(!from||!R||t.own||(t.dist!=null&&t.dist<=R)))
+  .sort((a,b)=>(a.own-b.own)||((a.dist??1e9)-(b.dist??1e9))||((b.imp||0)-(a.imp||0)))}
+function renderSP(){const L=spList(),from=geo($('sp_from').value);
+ $('spTab').tBodies[0].innerHTML=L.length?L.map(t=>`<tr class="${t.sim&&Date.now()-t.imp<3000?'fresh':''}"><td><b>${esc(t.n)}</b> ${t.own?'<span class="tag">moja baza</span>':''}<br><span class="note">${'★'.repeat(+t.r||0)}${t.nip?' · NIP '+esc(t.nip):''}</span></td>
+ <td>${esc(t.own?'–':t.city)}${t.imp?`<br><span class="note">${ageTxt(t)}</span>`:''}</td><td class="n">${t.dist!=null&&!t.own?`<b>${fmt(t.dist)} km</b>`:from?'–':'<span class="note">wpisz załadunek</span>'}</td>
+ <td>${esc(t.own?'':t.veh)}</td><td>${esc(t.av)||'–'}</td><td>${esc(t.dir)}</td><td>${dueTag(t.ocp)}</td>
+ <td style="white-space:nowrap"><button class="btn o s" data-ask="${esc(t.id)}">Zapytaj o cenę</button>${t.tel?` <a class="btn g s" href="tel:${esc(String(t.tel).replace(/\s/g,''))}">${esc(t.tel)}</a>`:''}</td></tr>`).join(''):'<tr><td colspan="8" class="note">Brak wolnych aut dla tych filtrów – zwiększ promień albo poczekaj na odświeżenie.</td></tr>';
+ $('spInfo').innerHTML=`<span class="tag ${DEMO&&simOn?'ok':''}">${DEMO&&simOn?'NA ŻYWO':'lista'}</span> znaleziono ${L.length} · odświeżenie razem z giełdą (${refSec()?'co '+refSec()+' s':'wyłączone'})`;renderAsks()}
+let askFor=null;
+function openAsk(id){const t=spList().find(x=>x.id===id);if(!t)return;askFor=t;const f=$('sp_from').value.trim(),to=$('sp_to').value.trim(),a=geo(f),b=geo(to),km=a&&b?Math.round(hav(a,b)*1.22):0;
+ $('askTitle').textContent='Zapytanie do: '+t.n;$('ask_route').value=f||to?`${f||'?'} → ${to||'?'}`:'';$('ask_d').value=t.av||today();$('ask_p').value=km?Math.round(km*(t.rate||1)*0.95/10)*10:'';askMsg();$('askBox').hidden=false;$('askBox').scrollIntoView({behavior:'smooth',block:'center'})}
+function askMsg(){const t=askFor;if(!t)return;const m=`Dzień dobry, ${D.set.n||'spedycja'} – mamy ładunek ${$('ask_route').value}, załadunek ${$('ask_d').value}. Proponujemy ${$('ask_p').value||'?'} EUR netto. Czy auto (${t.veh||'pojazd'}) jest dostępne?`;
+ if(!$('ask_msg').dataset.edited)$('ask_msg').value=m;const txt=$('ask_msg').value,ph=phone(t.tel);$('askWa').href=ph?`https://wa.me/${ph}?text=${encodeURIComponent(txt)}`:'#';$('askMail').href=t.mail?`mailto:${encodeURIComponent(t.mail)}?subject=${encodeURIComponent('Zapytanie o transport')}&body=${encodeURIComponent(txt)}`:'#';$('askWa').hidden=!ph;$('askMail').hidden=!t.mail}
+function renderAsks(){$('asksBox').hidden=!D.asks.length;$('asksList').innerHTML=D.asks.map(q=>{const st=q.st==='czeka'?'<span class="tag org">czeka na odpowiedź…</span>':q.st==='akceptuje'?`<span class="tag ok">akceptuje ${fmt(q.price)} EUR</span>`:q.st==='kontra'?`<span class="tag org">kontroferta ${fmt(q.price)} EUR</span>`:q.st==='zlecone'?'<span class="tag ok">zlecone</span>':'<span class="tag bad">odmawia</span>';
+ return`<div class="mine"><div><b>${esc(q.n)}</b> · ${esc(q.route)} · ${esc(q.d)} · zaproponowano ${fmt(q.p)} EUR<br>${st}${q.reply?` <span class="note">„${esc(q.reply)}”</span>`:''}</div><div style="white-space:nowrap">${!DEMO&&q.st==='czeka'?`<select data-qs="${esc(q.id)}" style="min-height:36px;padding:4px;margin:0;width:auto"><option>odpowiedź…</option><option value="akceptuje">akceptuje</option><option value="kontra">kontroferta</option><option value="odmawia">odmawia</option></select> `:''}${['akceptuje','kontra'].includes(q.st)?`<button class="btn s" data-qz="${esc(q.id)}">Zleć transport</button> `:''}<button class="btn g s" data-qx="${esc(q.id)}" aria-label="Usuń">✕</button></div></div>`}).join('')}
+function sendAsk(){const t=askFor;if(!t)return;const q={id:uid(),tid:t.id,n:t.n,tel:t.tel,nip:t.nip,mail:t.mail||'',ocp:t.ocp,route:$('ask_route').value.trim(),d:$('ask_d').value,p:num($('ask_p').value),price:num($('ask_p').value),veh:t.veh,st:'czeka',t:Date.now()};
+ D.asks.unshift(q);if(D.asks.length>30)D.asks.length=30;persist('asks');$('askBox').hidden=true;$('ask_msg').dataset.edited='';renderAsks();
+ if(DEMO){setTimeout(()=>{const r=Math.random();if(r<.5){q.st='akceptuje';q.reply='Pasuje, auto podstawię na czas.'}else if(r<.85){q.st='kontra';q.price=Math.round(q.p*rnd(1.05,1.15)/10)*10||500;q.reply='Za tę trasę najniżej '+fmt(q.price)+' EUR.'}else{q.st='odmawia';q.reply='Niestety auto już zajęte.'}renderAsks();toast(`${q.n}: ${q.st==='akceptuje'?'akceptuje':q.st==='kontra'?'kontroferta':'odmawia'}`)},rnd(3000,9000))}
+ else toast('Zapytanie zapisane – wyślij je przez WhatsApp lub e-mail i zaznacz odpowiedź')}
+function orderFromAsk(q){let c=D.carriers.find(x=>x.n===q.n);if(!c){c={id:uid(),n:q.n,nip:q.nip||'',tel:q.tel||'',mail:q.mail||'',fl:q.veh||'',ocp:q.ocp||'',r:'4',note:'Dodany z wyszukiwarki przewoźników'};D.carriers.unshift(c);persist('carriers');renderCar()}
+ q.st='zlecone';persist('asks');newOrder();const[f,t]=q.route.split('→').map(x=>(x||'').trim());fill('z',['car','from','to','veh','cprice','cur'],{car:q.n,from:f,to:t,veh:q.veh,cprice:q.price,cur:'EUR'});if(q.d)$('z_d1').value=q.d+'T08:00';renderDoc();location.hash='zlecenie'}
+
+/* ======== SERWER GIEŁD (API) ======== */
+let apiStat=null,apiBusy=false;
+const apiOn=()=>!DEMO&&!!(D.set.apiUrl&&D.set.apiKey);
+const okXY=v=>Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n))?v:null;
+const str=(v,n=120)=>String(v??'').slice(0,n);
+async function apiFetch(path){const u=String(D.set.apiUrl).trim().replace(/\/+$/,'');if(!/^https:\/\//.test(u)&&!/^http:\/\/(localhost|127\.0\.0\.1)/.test(u))throw new Error('Adres musi zaczynać się od https://');
+ let r;try{r=await fetch(u+path,{headers:{'x-hub-key':D.set.apiKey},cache:'no-store'})}catch(e){throw new Error(inArtifact()?'Wersja na claude.ai nie może łączyć się z serwerem – otwórz plik programu w Chrome':'Brak połączenia z serwerem – sprawdź adres i internet')}
+ let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(r.status===401?'Zły klucz HUB_KEY':(j&&j.error)||('Błąd serwera '+r.status));return j}
+async function apiPull(){if(!apiOn()||apiBusy)return;apiBusy=true;
+ try{const ex=D.slots.filter(s=>s.ex).map(s=>s.ex).join(',');const j=await apiFetch('/offers?ex='+encodeURIComponent(ex));
+  const O=Array.isArray(j.offers)?j.offers:[],T=Array.isArray(j.trucks)?j.trucks:[],now=Date.now();
+  const ids=new Set(O.map(o=>'api-'+str(o.id,80)));let added=0;D.offers=D.offers.filter(o=>!o.api||o.mine||ids.has(o.id));
+  O.forEach(x=>{const id='api-'+str(x.id,80);if(D.offers.some(o=>o.id===id))return;let slot=D.slots.findIndex(s=>s.ex&&s.ex===x.src);if(slot<0){slot=D.slots.findIndex(s=>!s.ex);if(slot<0)return;D.slots[slot].ex=str(x.src,40);persist('slots')}
+   D.offers.unshift({id,api:1,slot,src:D.slots[slot].ex,type:'Ładunek',from:str(x.from),to:str(x.to),a:okXY(x.a),b:okXY(x.b),d1:str(x.d1,10),d2:str(x.d2,10),km:num(x.km),t:num(x.t),ldm:num(x.ldm),veh:str(x.veh,40),price:num(x.price),cur:x.cur==='PLN'?'PLN':'EUR',ct:str(x.ct),st:'Nowa',imp:num(x.posted)||now,exp:num(x.exp)||undefined});added++});
+  const tids=new Set(T.map(t=>'api-'+str(t.id,80)));D.trucks=D.trucks.filter(t=>!t.api||tids.has(t.id));
+  T.forEach(x=>{const id='api-'+str(x.id,80);if(D.trucks.some(t=>t.id===id))return;D.trucks.unshift({id,api:1,n:str(x.n,80),city:str(x.city,60),a:okXY(x.a),veh:str(x.veh,40),av:str(x.av,10),dir:str(x.dir,40),tel:str(x.tel,30),nip:str(x.nip,20),r:String(Math.min(5,Math.max(0,parseInt(x.r)||0))),ocp:str(x.ocp,10),imp:num(x.posted)||now,exp:num(x.exp)||undefined})});
+  const src=Array.isArray(j.sources)?j.sources:[];apiStat={ok:true,t:now,added,n:O.length,trucks:T.length,src:src.map(s=>({name:str(s.name,40),ok:!!s.ok,status:str(s.status,120)}))};
+  persist('offers');persist('trucks');lastAdded=added}
+ catch(e){apiStat={ok:false,t:Date.now(),err:String(e.message||e)}}
+ apiBusy=false;mgSig='';spSig='';if(!$('slots').contains(document.activeElement))renderSlots();renderMerged();if(location.hash.slice(1)==='szukaj-przewoznika')renderSP();liveInfo();renderApiStat()}
+function renderApiStat(){if(!$('api_stat'))return;if(!apiOn()){$('api_stat').innerHTML='Serwer nie jest podłączony.';return}if(!apiStat){$('api_stat').innerHTML='Łączenie…';return}
+ $('api_stat').innerHTML=apiStat.ok?`<span class="tag ok">Połączono</span> ${new Date(apiStat.t).toLocaleTimeString('pl-PL')} · ładunków na serwerze: ${apiStat.n}, wolnych aut: ${apiStat.trucks}<br>${apiStat.src.map(s=>`${esc(s.name)}: ${s.ok?'działa':esc(s.status)}`).join(' · ')}`:`<span class="tag bad">Błąd</span> ${esc(apiStat.err)}`}
+
+/* ======== ARCHIWUM DOKUMENTÓW ======== */
+const DCAT=['CMR (skan / zdjęcie)','Faktura kosztowa','Zlecenie od klienta','Polisa OCP','Licencja transportowa','Dowód rejestracyjny','Prawo jazdy / karta kierowcy','Świadectwo ADR','Umowa','Zdjęcie ładunku','Protokół szkody','Inne'];
+const dK=['cat','link','exp','note'];
+const human=b=>b>1048576?fmt(b/1048576,1)+' MB':fmt(b/1024)+' kB';
+async function addFiles(files){const meta=read('d',dK);let n=0;for(const f of files){if(f.size>20*1048576){toast(`${f.name}: plik większy niż 20 MB`);continue}
+ try{toast('Zapisuję: '+f.name);const r=await FS.put(f);D.docs.unshift({id:uid(),name:f.name,type:f.type,size:f.size,...r,...meta,t:Date.now()});n++}catch(e){toast('Nie udało się zapisać '+f.name)}}
+ if(n){persist('docs');renderDocs();toast(`Zapisano dokumentów: ${n}`)}$('dFile').value=''}
+function renderDocs(){const q=$('d_q').value.toLowerCase(),cf=$('d_cf').value,gen=$('d_gen').checked;
+ let L=D.docs.map(d=>({...d,k:'f'}));
+ if(gen)L=L.concat(D.orders.map(o=>({k:'o',id:o.id,name:'Zlecenie '+o.no,cat:'Zlecenie (wystawione)',link:`${o.from} → ${o.to}`,t:Date.parse(o.date)||0})),D.invoices.map(f=>({k:'i',id:f.id,name:'Faktura '+f.no,cat:'Faktura (wystawiona)',link:f.buyer,t:Date.parse(f.date)||0})),D.cmr.map(c=>({k:'c',id:c.id,name:c.no,cat:'e-CMR (wystawiony)',link:`${c.load} → ${c.dest}`,t:Date.parse(c.ldate)||0})));
+ L=L.filter(d=>(!cf||d.cat===cf)&&(!q||JSON.stringify(d).toLowerCase().includes(q))).sort((a,b)=>b.t-a.t);
+ $('dTab').tBodies[0].innerHTML=L.length?L.map(d=>`<tr><td style="width:64px">${d.k==='f'&&/^image\//.test(d.type)?`<img data-th="${esc(d.id)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:6px;background:var(--p2)">`:`<span class="tag">${d.k==='f'?(/pdf/.test(d.type)?'PDF':'PLIK'):'DOK'}</span>`}</td>
+ <td><b>${esc(d.name)}</b>${d.k==='f'?`<br><span class="note">${human(d.size)}${d.note?' · '+esc(d.note):''}</span>`:''}</td><td>${esc(d.cat)}</td><td>${esc(d.link)||'–'}</td><td>${d.t?new Date(d.t).toLocaleDateString('pl-PL'):'–'}</td><td>${d.exp?dueTag(d.exp):''}</td>
+ <td style="white-space:nowrap">${d.k==='f'?`<a class="btn g s" data-ln="${esc(d.id)}" target="_blank" rel="noopener">Otwórz</a> <button class="btn g s" data-dd="${esc(d.id)}" aria-label="Usuń">✕</button>`:`<button class="btn g s" data-dg="${d.k}:${esc(d.id)}">Otwórz</button>`}</td></tr>`).join(''):'<tr><td colspan="7" class="note">Brak dokumentów. Przeciągnij pierwszy plik w pole powyżej.</td></tr>';
+ L.filter(d=>d.k==='f').forEach(async d=>{const u=await FS.url(d);if(!u)return;const a=document.querySelector(`[data-ln="${CSS.escape(d.id)}"]`);if(a)a.href=u;const im=document.querySelector(`[data-th="${CSS.escape(d.id)}"]`);if(im)im.src=u});
+ const exp=D.docs.filter(d=>d.exp&&daysTo(d.exp)<=30).length,size=D.docs.reduce((s,d)=>s+(d.size||0),0);
+ $('dStats').innerHTML=`<span class="tag">${D.docs.length} plików · ${human(size)}</span>${exp?`<span class="tag bad">${exp} dokumentów traci ważność w ciągu 30 dni</span>`:''}`;
+ const lst=[...D.orders.map(o=>o.no),...D.fleet.map(a=>a.reg),...D.trailers.map(n=>n.reg),...D.carriers.map(c=>c.n),...D.clients.map(c=>c.n)];
+ $('linkList').innerHTML=lst.map(x=>`<option value="${esc(x)}">`).join('')}
+
+/* ======== AUTOMATYCZNE KOPIE ======== */
+const SNAPMAX=()=>S.mode==='cloud'?14:5;
+async function snapshot(force){if(DEMO)return;const key=ME.l+'__snaps';let idx=await S.get(key,[]);const d=new Date().toISOString().slice(0,16).replace('T',' ');const day=d.slice(0,10);
+ if(!force&&idx.some(x=>x.slice(0,10)===day)){renderSnaps(idx);return}
+ const id=force?d:day;for(const k of SECS)await S.setNow(`${ME.l}__snap_${id}__${k}`,D[k]);
+ idx=[id,...idx.filter(x=>x!==id)];while(idx.length>SNAPMAX()){const old=idx.pop();for(const k of SECS)await S.del(`${ME.l}__snap_${old}__${k}`)}
+ await S.setNow(key,idx);renderSnaps(idx);if(force)toast('Kopia zapisana')}
+function renderSnaps(idx){$('snapList').innerHTML=idx.length?idx.map(x=>`<div class="kv"><span>${esc(x)}</span><button class="btn g s" data-rs="${esc(x)}">Przywróć</button></div>`).join(''):'<p class="note">Brak kopii.</p>'}
+
+/* ======== USTAWIENIA ======== */
+const uK=['n','nip','adr','sp','bank','miejsce','eur'];
+
+/* ======== start modułów ======== */
+let inited=false;
+function initModules(){if(inited){return}inited=true;
+ // oferty
+ $('offFields').innerHTML=F('o',[['src','Giełda','select',[...EX.map(e=>e.n),'Telefon / mail','Inne']],['type','Typ','select',['Ładunek','Wolne auto']],['from','Załadunek (kraj, miasto)'],['d1','Data załadunku','date'],['to','Rozładunek (kraj, miasto)'],['d2','Data rozładunku','date'],['km','Dystans km','number'],['t','Waga t','number','step="0.1"'],['ldm','LDM','number','step="0.1"'],['veh','Pojazd','select',['Plandeka 13,6','Mega','Chłodnia','Bus plandeka 10 EP','Bus do 3,5 t','Solówka','Zestaw 120 m³','Platforma','Cysterna','Kontener']],['price','Stawka','number'],['cur','Waluta','select',['EUR','PLN']],['ct','Kontakt'],['st','Status','select',['Nowa','Negocjacje','Przyjęta','Odrzucona']]]);
+ $('addOff').onclick=()=>openOff(null);$('cancelOff').onclick=()=>$('offForm').hidden=true;
+ $('saveOff').onclick=()=>{const o=read('o',offK);['km','t','ldm','price'].forEach(k=>o[k]=num(o[k]));if(!o.from||!o.to){toast('Uzupełnij załadunek i rozładunek');return}
+  if(editOff){const i=D.offers.findIndex(x=>x.id===editOff);D.offers[i]={...D.offers[i],...o}}else D.offers.unshift({id:uid(),...o});persist('offers');$('offForm').hidden=true;renderOffers();toast('Oferta zapisana')};
+ $('impBtn').onclick=()=>{$('impForm').hidden=false;$('offForm').hidden=true};$('cancelImp').onclick=()=>$('impForm').hidden=true;
+ $('doImp').onclick=()=>{let n=0;$('impTxt').value.split(/\r?\n/).forEach(l=>{const c=l.split(/[;\t]/).map(s=>s.trim());if(c.length<3)return;
+  D.offers.unshift({id:uid(),src:c[0]||'Inne',type:'Ładunek',from:c[1],to:c[2],d1:c[3]||'',d2:'',km:num(c[4]),t:num(c[5]),ldm:num(c[6]),veh:c[7]||'',price:num(c[8]),cur:(c[9]||'').toUpperCase()==='PLN'?'PLN':'EUR',ct:c[10]||'',st:'Nowa'});n++});
+  persist('offers');renderOffers();$('impTxt').value='';toast('Zaimportowano: '+n)};
+ $('offTab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.del){D.offers=D.offers.filter(o=>o.id!==b.dataset.del);persist('offers');renderOffers()}
+  if(b.dataset.ed)openOff(D.offers.find(o=>o.id===b.dataset.ed));
+  if(b.dataset.zl){const o=D.offers.find(x=>x.id===b.dataset.zl);newOrder();fill('z',['from','to','t','ldm','veh','price','cur'],o);if(o.d1)$('z_d1').value=o.d1+'T08:00';if(o.d2)$('z_d2').value=o.d2+'T08:00';renderDoc();location.hash='zlecenie'}});
+ $('offTab').addEventListener('change',e=>{const s=e.target.dataset.st;if(s){D.offers.find(o=>o.id===s).st=e.target.value;persist('offers');renderOffers()}});
+ $('offTab').tHead.addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;sortDir=sortK===k?-sortDir:1;sortK=k;renderOffers()});
+ ['q','fSrc','fSt'].forEach(i=>$(i).addEventListener('input',renderOffers));
+ // giełdy
+ ['g_from','g_to','g_d','g_veh','g_w'].forEach(i=>$(i).addEventListener('input',renderEx));$('gReg').onchange=renderEx;$('gFree').onchange=renderEx;$('gCopy').onclick=()=>{const t=gq();t?copy(t):toast('Wpisz trasę')};
+ // fracht
+ $('calcFields').innerHTML=cF.map(([k,l,v])=>`<label>${l}<input id="c_${k}" type="number" step="any" value="${D.calc[k]??v}"></label>`).join('');
+ if(D.calc.cli!=null)$('c_cli').value=D.calc.cli;if(D.calc.car!=null)$('c_car').value=D.calc.car;
+ [...cF.map(c=>'c_'+c[0]),'c_cli','c_car'].forEach(i=>$(i).addEventListener('input',calc));
+ // ldm, czas
+ ['l_p','l_n','l_s','l_w','l_v'].forEach(i=>$(i).addEventListener('input',ldm));
+ const s0=new Date();s0.setMinutes(0,0,0);s0.setHours(s0.getHours()+1);$('t_start').value=new Date(s0-s0.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+ ['t_km','t_v','t_start','t_lim','t_load'].forEach(i=>$(i).addEventListener('input',eta));
+ // auta
+ $('vtTab').tBodies[0].innerHTML=VT.map(v=>`<tr><td><b>${esc(v[0])}</b></td><td>${esc(v[1])}</td><td>${esc(v[2])}</td><td>${esc(v[3])} EP</td></tr>`).join('');
+ $('aFields').innerHTML=F('a',[['reg','Rejestracja'],['typ','Rodzaj','select',VTN],['marka','Marka / model'],['rok','Rok','number'],['drv','Kierowca'],['drvTel','Telefon kierowcy','tel'],['body','Zabudowa','select',[]],['prz','Przegląd ważny do','date'],['oc','OC ważne do','date'],['st','Status','select',['Wolny','W trasie','Załadunek','Serwis']],['loc','Gdzie jest teraz']]);
+ $('a_save').onclick=()=>{const a=read('a',aK);if(!a.reg){toast('Wpisz rejestrację');return}if(editA){const i=D.fleet.findIndex(x=>x.id===editA);D.fleet[i]={...D.fleet[i],...a}}else D.fleet.unshift({id:uid(),...a});editA=null;persist('fleet');fill('a',aK,{});renderFleet();toast('Auto zapisane')};
+ $('a_clear').onclick=()=>{editA=null;fill('a',aK,{})};$('a_q').addEventListener('input',renderFleet);
+ $('aTab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ad){D.fleet=D.fleet.filter(a=>a.id!==b.dataset.ad);persist('fleet');renderFleet()}
+  if(b.dataset.ae){const a=D.fleet.find(x=>x.id===b.dataset.ae);editA=a.id;renderFleetBodySel();fill('a',aK,a);$('a_reg').focus()}});
+ // naczepy
+ $('trCat').innerHTML=TR.map(t=>`<div class="ex" style="border-left-color:var(--org)"><b>${esc(t[0])}</b><span>${esc(t[1])}</span><span style="color:var(--ink)">${esc(t[2])}</span></div>`).join('');
+ $('nFields').innerHTML=F('n',[['reg','Rejestracja'],['typ','Rodzaj','select',TRN],['dim','Wymiary / ładowność'],['eq','Wyposażenie'],['prz','Przegląd do','date'],['veh','Połączona z autem','text','list="vehList"']]);
+ $('n_save').onclick=()=>{const n=read('n',nK);if(!n.reg){toast('Wpisz rejestrację');return}D.trailers.unshift({id:uid(),...n});persist('trailers');fill('n',nK,{});renderTrailers();toast('Naczepa zapisana')};
+ $('n_clear').onclick=()=>fill('n',nK,{});
+ $('nTab').addEventListener('click',e=>{const id=e.target.dataset?.nd;if(id){D.trailers=D.trailers.filter(n=>n.id!==id);persist('trailers');renderTrailers()}});
+ // zabudowy
+ $('zFields').innerHTML=F('zb',[['name','Nazwa konfiguracji'],['base','Podwozie','select',ZB.base],['type','Rodzaj zabudowy','select',ZB.type],['L','Długość m','number','step="0.05" min="2" max="16"'],['W','Szerokość m','number','step="0.01" min="1.5" max="2.6"'],['H','Wysokość m','number','step="0.05" min="0.3" max="3.2"'],['kg','Ładowność kg','number'],['cab','Kolor kabiny','color'],['col','Kolor zabudowy','color'],['txt','Napis na burcie']]);
+ $('zOpts').innerHTML=ZO.map(([k,l])=>`<label class="chk"><input type="checkbox" id="zo_${k}"> ${l}</label>`).join('');
+ zK.forEach(k=>$('zb_'+k).addEventListener('input',zDraw));ZO.forEach(([k])=>$('zo_'+k).addEventListener('change',e=>{zO[k]=e.target.checked;zDraw()}));
+ $('zb_base').addEventListener('change',()=>{const b=$('zb_base').value,p=b==='Bus do 3,5 t'?[4.85,2.2,2.4,1000]:b==='Solówka'?[7.2,2.45,2.6,5500]:[13.6,2.48,2.7,24000];['L','W','H','kg'].forEach((k,i)=>$('zb_'+k).value=p[i]);zDraw()});
+ $('z_reset').onclick=()=>zLoad(zDef);
+ $('z_save').onclick=()=>{const z=zDraw();if(!z.name){toast('Nadaj nazwę');return}const i=D.bodies.findIndex(b=>b.name===z.name);const rec={id:i>=0?D.bodies[i].id:uid(),...z};if(i>=0)D.bodies[i]=rec;else D.bodies.unshift(rec);persist('bodies');renderBodies();toast('Zabudowa zapisana – przypiszesz ją do auta w zakładce Auta')};
+ $('zbTab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.zd){D.bodies=D.bodies.filter(x=>x.id!==b.dataset.zd);persist('bodies');renderBodies()}if(b.dataset.zo){zLoad(D.bodies.find(x=>x.id===b.dataset.zo));window.scrollTo(0,0)}});
+ // klienci
+ $('kFields').innerHTML=F('k',[['n','Firma'],['nip','NIP'],['os','Osoba kontaktowa'],['tel','Telefon','tel'],['mail','E-mail','email'],['adr','Adres']]);
+ $('k_tpl').innerHTML='<option value="">Szablon wiadomości…</option>'+TPL.map(t=>`<option>${esc(t)}</option>`).join('');
+ $('k_tpl').onchange=()=>{if($('k_tpl').value){$('k_msg').value=$('k_tpl').value;$('k_tpl').value='';$('k_msg').focus();kLinks()}};
+ $('k_new').onclick=()=>{editK=null;fill('k',kK,{});$('kForm').hidden=false;$('k_del').hidden=true;$('k_n').focus()};
+ $('k_edit').onclick=()=>{const c=D.clients.find(x=>x.id===curK);editK=c.id;fill('k',kK,c);$('kForm').hidden=false;$('k_del').hidden=false};
+ $('k_cancel').onclick=()=>$('kForm').hidden=true;
+ $('k_save').onclick=()=>{const c=read('k',kK);if(!c.n){toast('Wpisz nazwę firmy');return}if(editK){const i=D.clients.findIndex(x=>x.id===editK);D.clients[i]={...D.clients[i],...c}}else{const id=uid();D.clients.unshift({id,...c});curK=id}persist('clients');$('kForm').hidden=true;renderClients();toast('Klient zapisany')};
+ $('k_del').onclick=()=>{D.clients=D.clients.filter(c=>c.id!==editK);delete D.chats[editK];curK=D.clients[0]?.id||null;persist('clients');persist('chats');$('kForm').hidden=true;renderClients()};
+ $('k_q').addEventListener('input',renderClients);
+ $('kList').addEventListener('click',e=>{const b=e.target.closest('[data-kc]');if(b){curK=b.dataset.kc;renderClients()}});
+ $('k_msg').addEventListener('input',kLinks);
+ $('k_send').onclick=()=>{const x=$('k_msg').value.trim();if(!x||!curK)return;const L=D.chats[curK]=D.chats[curK]||[];L.push({me:$('k_them').checked?0:1,t:Date.now(),x});if(L.length>300)L.splice(0,L.length-300);
+  persist('chats');renderClients();if(!$('k_them').checked)kLinks();$('k_msg').value='';$('k_them').checked=false};
+ $('k_copy').onclick=()=>{const t=$('k_msg').value.trim()||((D.chats[curK]||[]).filter(m=>m.me).slice(-1)[0]||{}).x;t?copy(t):toast('Brak wiadomości')};
+ ['k_wa','k_sms','k_mail'].forEach(i=>$(i).addEventListener('click',e=>{if($(i).getAttribute('href')==='#'){e.preventDefault();toast('Uzupełnij telefon lub e-mail klienta')}else if($('k_msg').value.trim())$('k_send').click()}));
+ curK=D.clients[0]?.id||null;
+ // przewoźnicy
+ $('pFields').innerHTML=F('p',[['n','Firma'],['nip','NIP'],['tel','Telefon','tel'],['mail','E-mail','email'],['fl','Kierunki / flota','text','placeholder="PL–DE, 5× plandeka"'],['ocp','OCP ważne do','date'],['r','Ocena','select',['5','4','3','2','1']],['note','Uwagi']]);
+ $('p_save').onclick=()=>{const c={id:uid(),...read('p',pK)};if(!c.n){toast('Wpisz nazwę firmy');return}D.carriers.unshift(c);persist('carriers');fill('p',pK.filter(k=>k!=='r'),{});renderCar();toast('Zapisano przewoźnika')};
+ $('pTab').addEventListener('click',e=>{const id=e.target.dataset?.pd;if(id){D.carriers=D.carriers.filter(c=>c.id!==id);persist('carriers');renderCar()}});$('p_q').addEventListener('input',renderCar);
+ // zlecenie
+ $('zlFields').innerHTML=F('z',[['no','Numer'],['date','Data zlecenia','date'],['cli','Klient (zleceniodawca)','text','list="cliList"'],['car','Przewoźnik','text','list="carList"'],['drv','Kierowca'],['reg','Rejestracja','text','list="vehList"'],['from','Załadunek – adres'],['d1','Załadunek – data, godz.','datetime-local'],['to','Rozładunek – adres'],['d2','Rozładunek – data, godz.','datetime-local'],['good','Towar'],['t','Waga t','number','step="0.1"'],['ldm','LDM','number','step="0.1"'],['veh','Pojazd'],['adr','ADR','select',['Nie','Tak']],['price','Stawka od klienta','number','step="0.01"'],['cprice','Fracht dla przewoźnika','number','step="0.01"'],['cur','Waluta','select',['EUR','PLN']],['pay','Termin płatności dni','number']]);
+ [...zlK.map(k=>'z_'+k),'z_cond'].forEach(i=>$(i).addEventListener('input',renderDoc));
+ $('z_new').onclick=newOrder;$('z_copy').onclick=()=>copy(docText());$('z_print').onclick=()=>doPrint('z_doc');
+ $('z_save2').onclick=()=>{const o=zv();if(!o.from||!o.to){toast('Uzupełnij adresy');return}const i=D.orders.findIndex(x=>x.no===o.no);const rec={...o,st:i>=0?D.orders[i].st:'Zlecone',id:i>=0?D.orders[i].id:uid()};
+  if(i>=0)D.orders[i]=rec;else D.orders.unshift(rec);persist('orders');renderOrders();toast('Zlecenie zapisane');newOrder()};
+ $('zTab').addEventListener('change',e=>{const id=e.target.dataset.os;if(id){D.orders.find(o=>o.id===id).st=e.target.value;persist('orders');renderOrders()}});
+ $('zTab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const o=D.orders.find(x=>x.id===(b.dataset.od||b.dataset.oo||b.dataset.of||b.dataset.oc));
+  if(b.dataset.od){D.orders=D.orders.filter(x=>x.id!==b.dataset.od);persist('orders');renderOrders()}
+  if(b.dataset.oo){fill('z',zlK,o);$('z_cond').value=o.cond||'';renderDoc();location.hash='zlecenie'}
+  if(b.dataset.of){newFv(o);location.hash='faktury'}
+  if(b.dataset.oc){newCmr(o);location.hash='ecmr'}});
+ // faktury
+ $('fvFields').innerHTML=F('fv',[['no','Numer'],['date','Data wystawienia','date'],['sdate','Data wykonania usługi','date'],['place','Miejsce wystawienia'],['buyer','Nabywca','text','list="cliList"'],['bnip','NIP nabywcy'],['badr','Adres nabywcy'],['pay','Termin płatności','date'],['cur','Waluta','select',['PLN','EUR']],['kurs','Kurs (dla EUR)','number','step="0.0001"'],['method','Sposób zapłaty','select',['przelew','gotówka','karta']]]);
+ $('fv_buyer').addEventListener('change',()=>{const c=D.clients.find(x=>x.n===$('fv_buyer').value);if(c){$('fv_bnip').value=c.nip||'';$('fv_badr').value=c.adr||'';fvDoc()}});
+ $('fv_cur').addEventListener('change',()=>{if($('fv_cur').value==='EUR'&&!$('fv_kurs').value)$('fv_kurs').value=D.set.eur;fvDoc()});
+ [...fvK.map(k=>'fv_'+k),'fv_note','fv_rc'].forEach(i=>$(i).addEventListener('input',fvDoc));
+ $('fvItems').addEventListener('input',e=>{const i=e.target.dataset.fi;if(i!=null){fvItems[i][e.target.dataset.fk]=e.target.value;fvDoc()}});
+ $('fvItems').addEventListener('click',e=>{const i=e.target.dataset.fx;if(i!=null){fvItems.splice(+i,1);fvItemsUI();fvDoc()}});
+ $('fv_add').onclick=()=>{fvItems.push({name:'',qty:1,jm:'usł.',net:'',vat:'23'});fvItemsUI();fvDoc()};
+ $('fv_new').onclick=()=>newFv(null);$('fv_print').onclick=()=>doPrint('fv_doc');
+ $('fv_save').onclick=()=>{const f=read('fv',fvK),{tot}=fvCalc();if(!f.buyer){toast('Wpisz nabywcę');return}const i=D.invoices.findIndex(x=>x.no===f.no);
+  const rec={...f,items:fvItems.map(x=>({...x})),rc:$('fv_rc').checked,note:$('fv_note').value,gross:tot.g,st:i>=0?D.invoices[i].st:'Wystawiona',id:i>=0?D.invoices[i].id:uid()};
+  if(i>=0)D.invoices[i]=rec;else D.invoices.unshift(rec);persist('invoices');renderInvoices();toast('Faktura zapisana')};
+ $('fvTab').addEventListener('change',e=>{const id=e.target.dataset.fs;if(id){D.invoices.find(f=>f.id===id).st=e.target.value;persist('invoices');renderInvoices()}});
+ $('fvTab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.fd){D.invoices=D.invoices.filter(f=>f.id!==b.dataset.fd);persist('invoices');renderInvoices()}
+  if(b.dataset.fo){const f=D.invoices.find(x=>x.id===b.dataset.fo);fill('fv',fvK,f);fvItems=f.items.map(x=>({...x}));$('fv_rc').checked=!!f.rc;$('fv_note').value=f.note||'';fvItemsUI();fvDoc();window.scrollTo(0,0)}});
+ // e-CMR
+ $('cmFields').innerHTML=cmK.map(k=>`<label${['s','r','instr','res','good'].includes(k)?' style="grid-column:1/-1"':''}>${esc(cmL[k])}<input id="cm_${k}"${k==='ldate'?' type="date"':''}${k==='carrier'?' list="carList"':''}${k==='reg'?' list="vehList"':''}></label>`).join('');
+ cmK.forEach(k=>$('cm_'+k).addEventListener('input',cmDoc));sigUI();
+ $('sigs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.sg||b.dataset.sc;
+  if(b.dataset.sc){clearSig(k,true);cmDoc();return}
+  const cv=$('sig_'+k),n=$('sn_'+k).value.trim();if(!cv.dataset.dirty){toast('Najpierw złóż podpis w polu');return}if(!n){toast('Wpisz imię i nazwisko');return}
+  sigTmp[k]={img:cv.toDataURL('image/png'),name:n,t:Date.now()};sigInfo();cmDoc();toast('Podpis zapisany')});
+ $('cm_new').onclick=()=>newCmr(null);$('cm_print').onclick=()=>doPrint('cm_doc');
+ $('cm_from').onchange=()=>{const o=D.orders.find(x=>x.id===$('cm_from').value);if(o)newCmr(o);$('cm_from').value=''};
+ $('cm_save').onclick=()=>{const c=read('cm',cmK);const i=D.cmr.findIndex(x=>x.id===curCmr);const rec={...c,id:curCmr,st:cmStatus(c,sigTmp)};if(i>=0)D.cmr[i]=rec;else D.cmr.unshift(rec);
+  D.sigs[curCmr]=sigTmp;persist('cmr');persist('sigs');renderCmr();toast('CMR zapisany')};
+ $('cmTab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.cd){D.cmr=D.cmr.filter(c=>c.id!==b.dataset.cd);delete D.sigs[b.dataset.cd];persist('cmr');persist('sigs');renderCmr()}
+  if(b.dataset.co){const c=D.cmr.find(x=>x.id===b.dataset.co);curCmr=c.id;sigTmp={...(D.sigs[c.id]||{})};fill('cm',cmK,c);SIG.forEach(([k])=>{clearSig(k);$('sn_'+k).value=sigTmp[k]?.name||''});sigInfo();cmDoc();window.scrollTo(0,0)}});
+ // ustawienia
+ $('uFields').innerHTML=F('u',[['n','Nazwa firmy'],['nip','NIP'],['adr','Adres'],['sp','Spedytor (imię, tel.)'],['bank','Nr konta bankowego'],['miejsce','Miejscowość (na dokumenty)'],['eur','Kurs EUR → PLN','number','step="0.0001"']]);
+ fill('u',uK,D.set);$('u_cond').value=D.set.cond;
+ $('u_save').onclick=()=>{D.set={...D.set,...read('u',uK),cond:$('u_cond').value.trim()};D.set.eur=num(D.set.eur)||4.25;persist('set');$('who').textContent=D.set.n+' · '+ME.l;calc();renderOffers();renderDoc();fvDoc();toast('Zapisano ustawienia')};
+ $('b_exp').onclick=()=>copy(JSON.stringify({app:'SpedytorHUB',v:2,data:D}));
+ $('b_imp').onclick=()=>{try{const x=JSON.parse($('b_txt').value);const d=x.data||x;SECS.forEach(k=>{if(d[k]!=null){D[k]=d[k];persist(k)}});fill('u',uK,D.set);$('u_cond').value=D.set.cond;renderAll();toast('Przywrócono dane')}catch(e){toast('To nie jest poprawna kopia')}};
+ // moje giełdy
+ $('slots').addEventListener('change',e=>{const i=e.target.dataset.sl;if(i==null)return;D.slots[i][e.target.dataset.sk]=e.target.value.trim();persist('slots');if(e.target.dataset.sk==='ex'){D.offers.forEach(o=>{if(o.slot===+i)o.src=D.slots[i].ex});renderSlots()}renderMerged()});
+ $('slots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pv!=null){pasteSlot=+b.dataset.pv;$('pasteTitle').textContent='Wklej ładunki z '+D.slots[pasteSlot].ex;$('pasteBox').hidden=false;$('pasteTxt').value='';$('mapBox').innerHTML='';$('pasteTxt').focus()}
+  if(b.dataset.pc!=null){const i=+b.dataset.pc;D.offers=D.offers.filter(o=>o.slot!==i);persist('offers');renderSlots();renderMerged();renderOffers()}});
+ $('pasteTxt').addEventListener('input',renderMap);
+ $('mapBox').addEventListener('change',e=>{const c=e.target.dataset.mc;if(c!=null)D.slots[pasteSlot]._m[c]=e.target.value});
+ $('pasteGo').onclick=importPaste;$('pasteCancel').onclick=()=>$('pasteBox').hidden=true;
+ ['mg_q','mg_from','mg_to','mg_min','mg_sort'].forEach(i=>$(i).addEventListener('input',renderMerged));
+ $('mgTab').addEventListener('click',onMg);$('mineList').addEventListener('click',onMg);$('mapInfo').addEventListener('click',onMg);
+ $('liveBtn').onclick=()=>simOn?simStop():simStart();$('refNow').onclick=refreshNow;$('refSel').onchange=()=>setRefresh($('refSel').value);$('u_ref').onchange=()=>setRefresh($('u_ref').value);
+ // szukaj przewoźnika
+ ['sp_from','sp_to','sp_r','sp_v','sp_min','sp_ocp'].forEach(i=>$(i).addEventListener('input',renderSP));
+ $('spTab').addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(b)openAsk(b.dataset.ask)});
+ ['ask_route','ask_d','ask_p'].forEach(i=>$(i).addEventListener('input',askMsg));$('ask_msg').addEventListener('input',()=>{$('ask_msg').dataset.edited=1;askMsg()});
+ $('askGo').onclick=sendAsk;$('askX').onclick=()=>{$('askBox').hidden=true;$('ask_msg').dataset.edited=''};
+ $('asksList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const q=D.asks.find(x=>x.id===(b.dataset.qz||b.dataset.qx));if(!q)return;if(b.dataset.qx){D.asks=D.asks.filter(x=>x!==q);persist('asks');renderAsks()}if(b.dataset.qz)orderFromAsk(q)});
+ $('asksList').addEventListener('change',e=>{const id=e.target.dataset.qs;if(!id)return;const q=D.asks.find(x=>x.id===id);q.st=e.target.value;persist('asks');renderAsks()});
+ $('spPasteBtn').onclick=()=>$('spPasteBox').hidden=false;$('spPasteX').onclick=()=>$('spPasteBox').hidden=true;
+ $('spPasteGo').onclick=()=>{let n=0;$('spPaste').value.split(/\r?\n/).forEach(l=>{const c=l.split(/[;\t]/).map(x=>x.trim());if(c.length<2||!c[0])return;D.trucks.unshift({id:uid(),n:c[0],city:c[1],veh:c[2]||'',av:parseDate(c[3]||'')||'',dir:c[4]||'dowolny',tel:c[5]||'',nip:c[6]||'',r:'4',ocp:'',imp:Date.now()});n++});persist('trucks');$('spPaste').value='';$('spPasteBox').hidden=true;renderSP();toast('Dodano aut: '+n)};
+ $('spNote').textContent=DEMO?'Demo: wolne auta, telefony i NIP-y są przykładowe, a odpowiedzi przewoźników symulowane.':'Wolne auta wklejasz z giełd (sekcja „Wolne auta” na Trans.eu, TIMOCOM itd.) – automatyczne pobieranie wymaga API giełdy. Twoja baza przewoźników jest zawsze na liście. Odpowiedź przewoźnika zaznaczasz przy zapytaniu.';
+ // serwer API
+ if(DEMO)$('apiBox').hidden=true;
+ $('api_url').value=D.set.apiUrl||'';$('api_key').value=D.set.apiKey||'';renderApiStat();
+ $('api_save').onclick=async()=>{D.set.apiUrl=$('api_url').value.trim();D.set.apiKey=$('api_key').value.trim();persist('set');apiStat=null;renderApiStat();
+  try{const j=await apiFetch('/status');apiStat={ok:true,t:Date.now(),added:0,n:(j.sources||[]).reduce((s,x)=>s+(x.offers||0),0),trucks:(j.sources||[]).reduce((s,x)=>s+(x.trucks||0),0),src:(j.sources||[]).map(x=>({name:str(x.name,40),ok:!!x.ok,status:str(x.status,120)}))};renderApiStat();toast('Połączono z serwerem');liveStart();apiPull()}
+  catch(e){apiStat={ok:false,t:Date.now(),err:String(e.message||e)};renderApiStat()}};
+ $('api_off').onclick=()=>{D.set.apiUrl='';D.set.apiKey='';persist('set');$('api_url').value='';$('api_key').value='';apiStat=null;D.offers=D.offers.filter(o=>!o.api||o.mine);D.trucks=D.trucks.filter(t=>!t.api);persist('offers');persist('trucks');renderApiStat();liveStart();mgSig='';renderMerged()};
+ // archiwum
+ $('dFields').innerHTML=F('d',[['cat','Rodzaj dokumentu','select',DCAT],['link','Dotyczy (zlecenie, auto, firma)','text','list="linkList"'],['exp','Ważny do (dla polis, licencji)','date'],['note','Opis']]);
+ $('d_cf').innerHTML='<option value="">Wszystkie rodzaje</option>'+opts([...DCAT,'Zlecenie (wystawione)','Faktura (wystawiona)','e-CMR (wystawiony)']);
+ const dr=$('drop');dr.onclick=()=>$('dFile').click();dr.onkeydown=e=>{if(e.key==='Enter')$('dFile').click()};dr.tabIndex=0;
+ dr.ondragover=e=>{e.preventDefault();dr.style.borderColor='var(--blue)'};dr.ondragleave=()=>dr.style.borderColor='';
+ dr.ondrop=e=>{e.preventDefault();dr.style.borderColor='';addFiles([...e.dataTransfer.files])};$('dFile').onchange=()=>addFiles([...$('dFile').files]);
+ ['d_q','d_cf','d_gen'].forEach(i=>$(i).addEventListener('input',renderDocs));
+ $('dTab').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.dd){const d=D.docs.find(x=>x.id===b.dataset.dd);await FS.del(d);D.docs=D.docs.filter(x=>x!==d);persist('docs');renderDocs()}
+  if(b.dataset.dg){const[k,id]=b.dataset.dg.split(':');const sel=k==='o'?`[data-oo="${CSS.escape(id)}"]`:k==='i'?`[data-fo="${CSS.escape(id)}"]`:`[data-co="${CSS.escape(id)}"]`;const t=document.querySelector(sel);if(t){t.click();location.hash=k==='o'?'zlecenie':k==='i'?'faktury':'ecmr'}}});
+ $('dWhere').textContent=FS.where()==='cloud'?'Pliki zapisują się w chmurze i są dostępne na każdym urządzeniu.':FS.where()==='idb'?'Pliki zapisują się w tej przeglądarce na tym komputerze.':'W wersji demo pliki są widoczne tylko do odświeżenia strony.';
+ // kopie
+ $('snapNow').onclick=()=>DEMO?toast('W demo kopie są wyłączone'):snapshot(true);
+ $('snapList').addEventListener('click',async e=>{const id=e.target.dataset?.rs;if(!id)return;if(e.target.dataset.ok!=='1'){e.target.dataset.ok='1';e.target.textContent='Na pewno? Kliknij jeszcze raz';return}
+  for(const k of SECS){const v=await S.get(`${ME.l}__snap_${id}__${k}`,null);if(v!=null){D[k]=v;persist(k)}}fill('u',uK,D.set);$('u_cond').value=D.set.cond;renderAll();toast('Przywrócono dane z '+id)});
+ zLoad(zDef);renderAll()}
+function renderAll(){renderSlots();renderMerged();renderDocs();renderOffers();renderEx();calc();ldm();eta();renderBodies();renderFleet();renderClients();renderCar();renderOrders();newOrder();newFv(null);renderInvoices();newCmr(null);renderCmr()}
+
+/* ======== uruchomienie ======== */
+(async()=>{if(!(await CDKEY.start({produkt:'SPEDYTOR_HUB',nazwa:'Spedytor HUB – wersja testowa',test:true,poAktywacji:()=>location.reload()}))){const l=$('loading');if(l)l.textContent='Wpisz klucz licencji, żeby uruchomić program.';return}
+if(DEMO){$('authFull').hidden=true;$('authDemo').hidden=false;$('authSub').textContent='Wersja demonstracyjna – bez rejestracji.'}
+ else{await S.init();let s=null;try{s=sessionStorage.getItem('sh_sess')}catch(e){}
+  if(s){const a=(await getAcc()).find(x=>x.l===s);if(a){$('loading').remove();start(a);return}}}
+ $('loading').remove();$('auth').hidden=false})();
+}
+</script>
+</body>
+</html>
