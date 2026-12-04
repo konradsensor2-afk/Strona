@@ -596,7 +596,7 @@ function okno(o,kod,blad){let el=document.getElementById("cdkey-okno");if(!el){e
   <input id="cdkey-klucz" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" spellcheck="false" style="font:700 18px Consolas,monospace;letter-spacing:2px;text-transform:uppercase;background:#0d1526;border:1px solid #24324f;color:#fff;border-radius:10px;padding:12px;text-align:center">
   <button id="cdkey-ok" style="background:#e11d2a;border:0;color:#fff;border-radius:10px;padding:13px;font-weight:700;font-size:16px;font-family:inherit;cursor:pointer">Aktywuj</button>
   ${blad?`<div style="border-left:4px solid #e11d2a;background:#2a1418;color:#fecaca;padding:10px 12px;border-radius:8px">${esc(blad)}</div>`:""}
-  <div style="font-size:13px;color:#8b9ab5;border-top:1px solid #24324f;padding-top:12px">Sprzedawca: <b style="color:#e7edf7">${KONTAKT.firma}</b>, tel. <b style="color:#e7edf7">${KONTAKT.tel}</b> \u00B7 <a href="${wa}" target="_blank" rel="noopener" style="color:#86efac">wy\u015Blij kod przez WhatsApp</a><br>Klucz dzia\u0142a tylko na tym komputerze. Potrzebny internet przy aktywacji.</div></div>`;
+  <div style="font-size:13px;color:#8b9ab5;border-top:1px solid #24324f;padding-top:12px">Sprzedawca: <b style="color:#e7edf7">${KONTAKT.firma}</b>, tel. <b style="color:#e7edf7">${KONTAKT.tel}</b> \u00B7 <a href="${wa}" target="_blank" rel="noopener" style="color:#86efac">wy\u015Blij kod przez WhatsApp</a><br>${o.info||"Klucz dzia\u0142a tylko na tym komputerze."} Potrzebny internet przy aktywacji.</div></div>`;
  if(o.zamknij){const x=document.createElement("button");x.textContent="\u2715";x.setAttribute("aria-label","Zamknij");x.setAttribute("style","position:absolute;top:14px;right:14px;background:transparent;border:0;color:#8b9ab5;font-size:20px;cursor:pointer");x.onclick=()=>el.remove();const box=el.firstElementChild;box.style.position="relative";box.appendChild(x)}
  el.querySelector("#cdkey-kop").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(kod).then(()=>{el.querySelector("#cdkey-kop").textContent="\u2714"})};
  const inp=el.querySelector("#cdkey-klucz"),btn=el.querySelector("#cdkey-ok");inp.focus();inp.onkeydown=e=>{if(e.key==="Enter")btn.click()};
@@ -1446,7 +1446,7 @@ if(!DEMO_SIM)DEMO_LAST='✋ Symulacja wyłączona – testujesz ręcznie, nic ni
 /* ====== start ====== */
 if(window.SKN_SERVER&&!CFG.url){CFG={url:SKN_SERVER.url,key:CFG.key||'',own:1};jset(LS_CFG,CFG)}
 window.addEventListener('storage',e=>{if(e.key===LS){DB=jget(LS,{items:{},srv:0});if(!DB.items)DB.items={};liveRefresh();notify()}});
-(async()=>{if(!(await CDKEY.start({produkt:'PANEL_FIRMY',nazwa:'Panel firmy',poAktywacji:()=>location.reload()}))){$('#app').innerHTML='<div class="login"><div class="lcard"><h2>🔑 Panel firmy</h2><p class="mut">Wpisz klucz licencji, żeby uruchomić program. Zakup i pomoc: Szewc Konrad, tel. 731 263 588.</p></div></div>';return}
+(async()=>{if(!(await CDKEY.start({produkt:'PANEL_FIRMY',nazwa:'Panel firmy – licencja firmowa',info:'Jeden klucz firmowy działa na kilku komputerach (zwykle do 10) – na każdym wpisz ten sam klucz.',poAktywacji:()=>location.reload()}))){$('#app').innerHTML='<div class="login"><div class="lcard"><h2>🔑 Panel firmy</h2><p class="mut">Wpisz klucz licencji, żeby uruchomić program. Zakup i pomoc: Szewc Konrad, tel. 731 263 588.</p></div></div>';return}
 if(DEMO){await demoSeed();demoMagSeed();await demoV3();demoBar();demoSched();setTimeout(demoTick,2500)}
 render();notify();
 sync().then(ch=>{if(ch){if(!me())render();liveRefresh();notify()}});
