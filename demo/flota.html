@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spedycja Flota – demo</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="demobar"><span>WERSJA DEMO · Spedycja Flota · dane fikcyjne (Firma Demo Sp. z o.o.)</span><a href="../index.html">← Wróć na stronę</a></div>
+<div class="app">
+  <nav class="side" aria-label="Moduły">
+    <div class="logo">Spedycja Flota</div>
+    <button class="on" data-tab="pulpit">Pulpit</button>
+    <button data-tab="zlecenia">Zlecenia</button>
+    <button data-tab="fracht">Kalkulator frachtu</button>
+    <button data-tab="kierowcy">Kierowcy i auta</button>
+  </nav>
+  <main class="main">
+    <section class="tab" id="pulpit">
+      <h1 style="font-size:28px;margin-bottom:20px">Dzień dobry, Szefie</h1>
+      <div class="grid g4" id="stats"></div>
+      <div class="card box" style="margin-top:20px"><h3>Flota na żywo <span class="pill p-ok" style="margin-left:8px">● odświeża co 3 s</span></h3>
+        <div class="scroll"><table><thead><tr><th>Auto</th><th>Kierowca</th><th>Trasa</th><th>Prędkość</th><th>Do celu</th><th>Status</th></tr></thead><tbody id="flota"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="tab" id="zlecenia" hidden>
+      <h1 style="font-size:28px;margin-bottom:20px">Zlecenia transportowe</h1>
+      <div class="grid g2">
+        <form class="card box" id="zf" style="display:flex;flex-direction:column;gap:12px">
+          <h3>Nowe zlecenie</h3>
+          <label>Zleceniodawca<input name="klient" value="Klient Demo GmbH" required></label>
+          <div class="grid" style="grid-template-columns:1fr 1fr"><label>Załadunek<input name="z" value="Poznań" required></label><label>Rozładunek<input name="r" value="Mediolan" required></label></div>
+          <div class="grid" style="grid-template-columns:1fr 1fr"><label>Stawka (EUR)<input name="stawka" type="number" value="1850" required></label><label>Termin płatności (dni)<input name="termin" type="number" value="45"></label></div>
+          <label>Przypisz auto<select name="auto" id="autoSel"></select></label>
+          <button class="btn btn-acc" type="submit">Wystaw zlecenie</button>
+        </form>
+        <div class="card box"><h3>Lista zleceń</h3><div class="scroll"><table><thead><tr><th>Nr</th><th>Trasa</th><th>Stawka</th><th>Auto</th><th></th></tr></thead><tbody id="zl"></tbody></table></div></div>
+      </div>
+    </section>
+
+    <section class="tab" id="fracht" hidden>
+      <h1 style="font-size:28px;margin-bottom:20px">Kalkulator frachtu</h1>
+      <div class="grid g2">
+        <form class="card box" id="kf" style="display:flex;flex-direction:column;gap:12px">
+          <label>Dystans (km)<input name="km" type="number" value="1240"></label>
+          <label>Spalanie (l/100 km)<input name="sp" type="number" step="0.1" value="29.5"></label>
+          <label>Cena paliwa (EUR/l)<input name="pal" type="number" step="0.01" value="1.52"></label>
+          <label>Opłaty drogowe (EUR)<input name="oplaty" type="number" value="210"></label>
+          <label>Koszt kierowcy za dzień (EUR)<input name="kier" type="number" value="140"></label>
+          <label>Oczekiwana marża (%)<input name="marza" type="number" value="18"></label>
+        </form>
+        <div class="card box" id="wynik"></div>
+      </div>
+    </section>
+
+    <section class="tab" id="kierowcy" hidden>
+      <h1 style="font-size:28px;margin-bottom:20px">Kierowcy i auta</h1>
+      <div class="grid g2" id="kk"></div>
+    </section>
+  </main>
+</div>
+<script src="../assets/demo.js"></script>
+<script>
+const F=[
+ {auto:'WGM 4821K',kier:'Kierowca A. Nowak',z:'Poznań',r:'Berlin',km:240,nacz:'Plandeka 13,6 m',ton:24},
+ {auto:'PO 7Z213',kier:'Kierowca M. Wiśniewski',z:'Łódź',r:'Lyon',km:880,nacz:'Chłodnia',ton:22},
+ {auto:'DW 22LK9',kier:'Kierowca P. Zieliński',z:'Wrocław',r:'Praga',km:95,nacz:'Mega',ton:18},
+ {auto:'EL 9P441',kier:'Kierowca T. Kamiński',z:'Gdańsk',r:'Hamburg',km:410,nacz:'Plandeka 13,6 m',ton:24},
+ {auto:'GD 5H770',kier:'Kierowca K. Lewandowski',z:'Katowice',r:'Wiedeń',km:0,nacz:'Firanka',ton:20}];
+F.forEach(f=>{f.st='W trasie';f.v=80;f.paus=Math.floor(Math.random()*200)});
+let zlec=[{nr:'ZL/2026/12/001',tr:'Szczecin → Rotterdam',st:1650,auto:'WGM 4821K'},{nr:'ZL/2026/12/002',tr:'Kraków → Monachium',st:1420,auto:'PO 7Z213'}];
+function tick(){
+ F.forEach(f=>{
+  if(f.km<=0){f.st='Rozładunek';f.v=0;if(Math.random()<.3){f.km=300+Math.floor(Math.random()*700);f.st='Załadunek'}return}
+  const r=Math.random();
+  if(f.st==='Pauza'){if(r<.35)f.st='W trasie';f.v=0}
+  else{f.st=r<.1?'Pauza':'W trasie';f.v=f.st==='Pauza'?0:72+Math.floor(Math.random()*18);f.km=Math.max(0,f.km-Math.floor(f.v/20))}
+ });
+ const cls={ 'W trasie':'p-ok','Pauza':'p-acc','Rozładunek':'p-info','Załadunek':'p-info'};
+ $('#flota').innerHTML=F.map(f=>`<tr><td><b>${f.auto}</b></td><td>${f.kier}</td><td>${f.z} → ${f.r}</td><td>${f.v} km/h</td><td>${f.km} km</td><td><span class="pill ${cls[f.st]}">${f.st}</span></td></tr>`).join('');
+ const jada=F.filter(f=>f.st==='W trasie').length;
+ $('#stats').innerHTML=[[F.length,'Auta we flocie'],[jada,'W trasie teraz'],[zlec.length,'Aktywne zlecenia'],[zlec.reduce((a,z)=>a+z.st,0).toLocaleString('pl-PL')+' €','Fracht w tym miesiącu']].map(s=>`<div class="card stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
+}
+function zl(){
+ $('#zl').innerHTML=zlec.map((z,i)=>`<tr><td>${z.nr}</td><td>${esc(z.tr)}</td><td>${z.st} €</td><td>${z.auto}</td><td><button class="btn btn-out" style="min-height:36px;padding:6px 12px" onclick="anuluj(${i})">Anuluj</button></td></tr>`).join('');
+}
+function anuluj(i){toast('Zlecenie '+zlec[i].nr+' anulowane');zlec.splice(i,1);zl();tick()}
+$('#autoSel').innerHTML=F.map(f=>`<option>${f.auto}</option>`).join('');
+$('#zf').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+ const nr='ZL/2026/12/'+String(zlec.length+3).padStart(3,'0');
+ zlec.unshift({nr,tr:d.z+' → '+d.r,st:+d.stawka,auto:d.auto});zl();tick();
+ toast('Wystawiono '+nr+' · płatność '+d.termin+' dni · SMS wysłany do kierowcy '+d.auto)});
+function kalk(){const d=Object.fromEntries(new FormData($('#kf')));
+ const pal=d.km*d.sp/100*d.pal,dni=Math.max(1,Math.ceil(d.km/650)),kier=dni*d.kier,koszt=pal+ +d.oplaty+kier,cena=koszt*(1+d.marza/100);
+ $('#wynik').innerHTML=`<h3>Wynik</h3><table><tr><td>Paliwo</td><td style="text-align:right">${pal.toFixed(0)} €</td></tr><tr><td>Opłaty drogowe</td><td style="text-align:right">${(+d.oplaty).toFixed(0)} €</td></tr><tr><td>Kierowca (${dni} dni)</td><td style="text-align:right">${kier.toFixed(0)} €</td></tr><tr><td><b>Koszt razem</b></td><td style="text-align:right"><b>${koszt.toFixed(0)} €</b></td></tr></table><p class="mut" style="margin:20px 0 4px">Proponowana stawka</p><div style="font-family:'Space Grotesk';font-size:44px;color:var(--acc);font-weight:700">${cena.toFixed(0)} €</div><p class="mut">${(cena/d.km).toFixed(2)} €/km</p>`}
+$('#kf').addEventListener('input',kalk);kalk();
+$('#kk').innerHTML=F.map(f=>`<div class="card box"><h3>${f.kier}</h3><table><tr><td class="mut">Auto</td><td>${f.auto}</td></tr><tr><td class="mut">Naczepa</td><td>${f.nacz}</td></tr><tr><td class="mut">Tonaż</td><td>${f.ton} t</td></tr><tr><td class="mut">Do pauzy</td><td>${Math.floor(f.paus/60)} h ${f.paus%60} min</td></tr></table><button class="btn btn-out" style="margin-top:14px" onclick="toast('SMS z pozycją firmy wysłany do: ${f.kier}')">Wyślij SMS z dojazdem</button></div>`).join('');
+tick();zl();setInterval(tick,3000);
+</script>
+</body>
+</html>

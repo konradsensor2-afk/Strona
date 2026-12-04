@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krypto Bot – demo</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="demobar"><span>WERSJA DEMO · Krypto Bot · symulacja — bez prawdziwych pieniędzy i bez połączenia z giełdą</span><a href="../index.html">← Wróć na stronę</a></div>
+<main class="main" style="max-width:1200px;margin:0 auto">
+  <div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end;margin-bottom:20px">
+    <div><h1 style="font-size:30px">Krypto Bot</h1><p class="mut" style="margin:4px 0 0">Bot sam szuka okazji na rynku i kupuje / sprzedaje. Tu wszystko dzieje się na wymyślonych cenach.</p></div>
+    <form id="sf" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
+      <label>Budżet (USDT)<input name="b" type="number" value="1000" min="10" style="width:140px"></label>
+      <button class="btn btn-acc" id="start">Start</button><button class="btn btn-out" type="button" id="stop">Stop</button>
+    </form>
+  </div>
+  <div class="grid g4" id="stats"></div>
+  <div class="grid g2" style="margin-top:20px">
+    <div class="card box"><h3>Wartość portfela</h3><canvas id="ch" height="220" style="width:100%;height:220px" role="img" aria-label="Wykres wartości portfela"></canvas></div>
+    <div class="card box"><h3>Rynek (symulowany)</h3><div class="scroll"><table><thead><tr><th>Para</th><th>Cena</th><th>Zmiana</th><th>Posiadane</th></tr></thead><tbody id="rynek"></tbody></table></div></div>
+  </div>
+  <div class="card box" style="margin-top:20px"><h3>Dziennik transakcji</h3><div class="scroll" style="max-height:300px;overflow:auto"><table><thead><tr><th>Godz.</th><th>Akcja</th><th>Para</th><th>Ilość</th><th>Cena</th><th>Wartość</th></tr></thead><tbody id="log"></tbody></table></div></div>
+  <p class="mut" style="font-size:13px;margin-top:16px">Demo pokazuje działanie programu na losowych danych. Wyniki demo nie są prognozą — handel kryptowalutami wiąże się z ryzykiem utraty pieniędzy.</p>
+</main>
+<script src="../assets/demo.js"></script>
+<script>
+const M=[['BTC/USDT',64000],['ETH/USDT',3100],['SOL/USDT',145],['XRP/USDT',0.58],['ADA/USDT',0.42],['DOT/USDT',6.2]].map(([p,c])=>({p,c,o:c,h:0}));
+let cash=0,start=0,hist=[],run=null,trades=[];
+const val=()=>cash+M.reduce((a,m)=>a+m.h*m.c,0);
+const f=(n,d=2)=>n.toLocaleString('pl-PL',{minimumFractionDigits:d,maximumFractionDigits:d});
+function step(){
+ M.forEach(m=>{m.c*=1+(Math.random()-.5)*0.012});
+ const m=pick(M),ch=m.c/m.o-1;
+ if(m.h>0&&(ch>0.004||Math.random()<.15)){const q=m.h;cash+=q*m.c;m.h=0;trades.unshift(['SPRZEDAŻ',m.p,q,m.c])}
+ else if(cash>5&&Math.random()<.5){const kw=cash*0.25,q=kw/m.c;cash-=kw;m.h+=q;m.o=m.c;trades.unshift(['KUPNO',m.p,q,m.c])}
+ hist.push(val());if(hist.length>120)hist.shift();render()}
+function render(){
+ const v=val(),z=start?v-start:0;
+ $('#stats').innerHTML=[[f(v)+' $','Wartość portfela'],[(z>=0?'+':'')+f(z)+' $','Wynik od startu',z>=0?'var(--ok)':'var(--bad)'],[f(cash)+' $','Wolne środki'],[trades.length,'Transakcji']].map(s=>`<div class="card stat"><b style="color:${s[2]||'#fff'}">${s[0]}</b><span>${s[1]}</span></div>`).join('');
+ $('#rynek').innerHTML=M.map(m=>{const c=(m.c/m.o-1)*100;return `<tr><td><b>${m.p}</b></td><td>${f(m.c,m.c<10?4:2)}</td><td style="color:${c>=0?'var(--ok)':'var(--bad)'}">${c>=0?'+':''}${c.toFixed(2)}%</td><td>${m.h?f(m.h,4):'—'}</td></tr>`}).join('');
+ $('#log').innerHTML=trades.slice(0,60).map(t=>`<tr><td>${hhmm()}</td><td><span class="pill ${t[0]==='KUPNO'?'p-info':'p-acc'}">${t[0]}</span></td><td>${t[1]}</td><td>${f(t[2],4)}</td><td>${f(t[3],t[3]<10?4:2)}</td><td>${f(t[2]*t[3])} $</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Wpisz budżet i kliknij Start.</td></tr>';
+ draw()}
+function draw(){const c=$('#ch'),x=c.getContext('2d'),w=c.width=c.clientWidth*devicePixelRatio,h=c.height=220*devicePixelRatio;x.clearRect(0,0,w,h);if(hist.length<2)return;
+ const mn=Math.min(...hist,start),mx=Math.max(...hist,start),r=mx-mn||1,Y=v=>h-10-(v-mn)/r*(h-20);
+ x.strokeStyle='#2C3A55';x.setLineDash([6,6]);x.beginPath();x.moveTo(0,Y(start));x.lineTo(w,Y(start));x.stroke();x.setLineDash([]);
+ x.strokeStyle=hist[hist.length-1]>=start?'#5FD39A':'#FF7A7A';x.lineWidth=2*devicePixelRatio;x.beginPath();hist.forEach((v,i)=>{const px=i/(hist.length-1)*w;i?x.lineTo(px,Y(v)):x.moveTo(px,Y(v))});x.stroke()}
+$('#sf').addEventListener('submit',e=>{e.preventDefault();if(run)return;const b=+e.target.b.value;if(!(b>=10)){toast('Podaj budżet od 10 USDT');return}
+ M.forEach(m=>{m.h=0;m.o=m.c});cash=start=b;hist=[b];trades=[];run=setInterval(step,900);toast('Bot uruchomiony (symulacja)')});
+$('#stop').addEventListener('click',()=>{clearInterval(run);run=null;toast('Bot zatrzymany')});
+render();
+</script>
+</body>
+</html>

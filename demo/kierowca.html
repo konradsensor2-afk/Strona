@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aplikacja kierowcy – demo</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+.stage{display:flex;flex-wrap:wrap;gap:40px;justify-content:center;align-items:flex-start;padding:32px 20px}
+.phone{width:390px;max-width:100%;min-height:780px;background:#0E1626;border:10px solid #1E2A40;border-radius:44px;padding:22px 18px;display:flex;flex-direction:column;gap:14px}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big button{min-height:84px;border-radius:14px;border:1px solid var(--line2);background:var(--card);color:#fff;font:600 16px Inter;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.big button.on{background:var(--acc);color:#0B1220;border-color:var(--acc)}
+.clock{font-family:'Space Grotesk';font-size:40px;font-weight:700;color:#fff}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px}
+.info{max-width:420px}
+</style>
+</head>
+<body>
+<div class="demobar"><span>WERSJA DEMO · Aplikacja kierowcy (Android) · dane fikcyjne</span><a href="../index.html">← Wróć na stronę</a></div>
+<div class="stage">
+  <div class="phone" aria-label="Ekran aplikacji kierowcy">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div><div class="mut" style="font-size:13px">Kierowca</div><b style="color:#fff">A. Nowak · WGM 4821K</b></div><span class="pill p-ok">połączono z flotą</span></div>
+    <div class="card" style="padding:16px">
+      <div class="mut" style="font-size:13px">Aktualny status</div>
+      <div id="stat" style="font-size:22px;font-weight:600;color:#fff;margin:2px 0 8px">Wolny</div>
+      <div style="display:flex;justify-content:space-between;gap:10px">
+        <div><div class="mut" style="font-size:12px">Jazda dziś</div><div class="clock" id="jazda">0:00</div></div>
+        <div style="text-align:right"><div class="mut" style="font-size:12px">Do pauzy (4,5 h)</div><div class="clock" id="dopauzy" style="color:var(--acc)">4:30</div></div>
+      </div>
+    </div>
+    <div class="big" id="btns">
+      <button data-s="Załadunek">Załadunek</button>
+      <button data-s="Jazda">Jazda</button>
+      <button data-s="Pauza">Pauza</button>
+      <button data-s="Rozładunek">Rozładunek</button>
+    </div>
+    <button class="btn btn-out" id="awaria">Zgłoś awarię / problem</button>
+    <div><div class="mut" style="font-size:13px;margin-bottom:8px">Wiadomości od spedytora</div><div id="msgs" style="display:flex;flex-direction:column;gap:8px"></div></div>
+  </div>
+  <div class="info">
+    <h1 style="font-size:32px">Jak to działa</h1>
+    <p class="mut">Kierowca klika status jednym palcem — spedytor od razu widzi go w programie Spedycja Flota. Licznik jazdy i czasu do pauzy liczy się sam.</p>
+    <p class="mut">Za chwilę „spedytor” wyśle pinezkę z adresem rozładunku. W prawdziwej aplikacji pinezka otwiera nawigację.</p>
+    <p class="mut">W demie czas płynie szybciej: 1 sekunda = 1 minuta.</p>
+    <div class="card box" style="margin-top:20px"><h3>Historia dnia</h3><div id="log" class="mut" style="font-size:14px">Brak wpisów.</div></div>
+  </div>
+</div>
+<script src="../assets/demo.js"></script>
+<script>
+let s='Wolny',jm=0,ciag=0;const log=[];
+function fmt(m){return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')}
+function render(){$('#stat').textContent=s;$('#jazda').textContent=fmt(jm);$('#dopauzy').textContent=fmt(Math.max(0,270-ciag));
+ $$('#btns button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+ $('#log').innerHTML=log.length?log.map(l=>`<div>${l}</div>`).join(''):'Brak wpisów.'}
+$$('#btns button').forEach(b=>b.addEventListener('click',()=>{s=b.dataset.s;if(s==='Pauza')ciag=0;log.unshift(hhmm()+' — '+s);render();toast('Status „'+s+'” wysłany do spedytora')}));
+$('#awaria').addEventListener('click',()=>{log.unshift(hhmm()+' — zgłoszono awarię');render();toast('Zgłoszenie awarii wysłane do spedytora')});
+setInterval(()=>{if(s==='Jazda'){jm++;ciag++;if(ciag===255)toast('Za 15 minut musisz zrobić pauzę')}render()},1000);
+function msg(t,pin){const d=document.createElement('div');d.className='msg';d.innerHTML=`<div class="mut" style="font-size:12px">Spedytor · ${hhmm()}</div>${t}${pin?`<div style="margin-top:8px"><button class="btn btn-acc" style="min-height:38px;padding:6px 14px" onclick="toast('Otwieram nawigację: ${pin}')">Nawiguj: ${pin}</button></div>`:''}`;$('#msgs').prepend(d)}
+setTimeout(()=>msg('Cześć, jutro załadunek o 7:00.'),2500);
+setTimeout(()=>msg('Adres rozładunku:','Berlin, Industriestr. 12'),7000);
+render();
+</script>
+</body>
+</html>

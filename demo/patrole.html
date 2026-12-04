@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patrole i raporty – demo</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>.bar{height:14px;border-radius:4px;background:var(--acc)}.bars div.r{display:grid;grid-template-columns:150px 1fr 48px;gap:10px;align-items:center;font-size:14px;margin-bottom:8px}</style>
+</head>
+<body>
+<div class="demobar"><span>WERSJA DEMO · Patrole i raporty · dane fikcyjne (Obiekt Demo)</span><a href="../index.html">← Wróć na stronę</a></div>
+<main class="main" style="max-width:1200px;margin:0 auto">
+  <h1 style="font-size:30px">Podsumowanie patroli</h1>
+  <p class="mut">Wczytaj plik z czytnika patroli (Excel lub CSV: data, godzina, pracownik, punkt) albo użyj przykładowej zmiany.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 24px;align-items:center">
+    <button class="btn btn-acc" id="przyklad">Wczytaj przykładową zmianę</button>
+    <label class="btn btn-out" style="flex-direction:row;color:#fff;font-size:15px;cursor:pointer">Wybierz plik z czytnika<input type="file" id="plik" accept=".xlsx,.xls,.csv" style="position:absolute;left:-9999px;width:1px"></label>
+    <button class="btn btn-out" id="druk">Drukuj / zapisz PDF</button>
+  </div>
+  <div id="out" class="mut">Brak danych — kliknij „Wczytaj przykładową zmianę”.</div>
+</main>
+<script src="../assets/demo.js"></script>
+<script>
+const PUNKTY=['Brama główna','Magazyn A','Magazyn B','Parking','Rampa 1','Rampa 2','Ogrodzenie tył','Kotłownia'];
+function przyklad(){
+ const out=[],dzis=new Date().toISOString().slice(0,10),ludzie=['Pracownik 1','Pracownik 2'];
+ for(let h=22;h<30;h+=2){const kto=ludzie[(h/2)%2],start=(h%24)*60+Math.floor(Math.random()*20);
+  PUNKTY.forEach((p,i)=>{if(Math.random()<.08)return;const m=start+i*4+Math.floor(Math.random()*3);out.push({data:dzis,godz:String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),kto,punkt:p,plan:(h%24)})})}
+ return out}
+function analiza(rows){
+ const obchody={};rows.forEach(r=>{const k=r.plan!==undefined?r.plan:parseInt(r.godz);(obchody[k]=obchody[k]||[]).push(r)});
+ const list=Object.entries(obchody).map(([h,rs])=>{const pk=new Set(rs.map(r=>r.punkt)),brak=PUNKTY.filter(p=>!pk.has(p)),pierwszy=rs[0].godz,[gh,gm]=pierwszy.split(':').map(Number),spoz=((gh*60+gm)-(+h*60)+1440)%1440;
+  return{h:String(h).padStart(2,'0')+':00',kto:rs[0].kto,start:pierwszy,koniec:rs[rs.length-1].godz,ile:pk.size,brak,spoz}}).sort((a,b)=>((+a.h.slice(0,2)+12)%24)-((+b.h.slice(0,2)+12)%24));
+ const wszystkie=list.length*PUNKTY.length,odcz=list.reduce((a,o)=>a+o.ile,0),pct=Math.round(odcz/wszystkie*100);
+ const per={};PUNKTY.forEach(p=>per[p]=list.filter(o=>!o.brak.includes(p)).length);
+ $('#out').innerHTML=`<div class="grid g4"><div class="card stat"><b>${list.length}</b><span>Obchodów</span></div><div class="card stat"><b>${odcz}/${wszystkie}</b><span>Odczytane punkty</span></div><div class="card stat"><b style="color:${pct>=95?'var(--ok)':'var(--acc)'}">${pct}%</b><span>Skuteczność</span></div><div class="card stat"><b>${list.filter(o=>o.spoz>15).length}</b><span>Spóźnione obchody (>15 min)</span></div></div>
+ <div class="grid g2" style="margin-top:20px"><div class="card box"><h3>Obchody</h3><div class="scroll"><table><thead><tr><th>Plan</th><th>Pracownik</th><th>Start–koniec</th><th>Punkty</th><th>Pominięte</th></tr></thead><tbody>${list.map(o=>`<tr><td>${o.h}</td><td>${esc(o.kto)}</td><td>${o.start}–${o.koniec}${o.spoz>15?' <span class="pill p-acc">+'+o.spoz+' min</span>':''}</td><td>${o.ile}/${PUNKTY.length}</td><td>${o.brak.length?o.brak.map(b=>`<span class="pill p-bad">${b}</span>`).join(' '):'<span class="pill p-ok">komplet</span>'}</td></tr>`).join('')}</tbody></table></div></div>
+ <div class="card box bars"><h3>Odczyty wg punktu</h3>${PUNKTY.map(p=>`<div class="r"><span>${p}</span><div style="background:#1A2438;border-radius:4px"><div class="bar" style="width:${per[p]/list.length*100}%;background:${per[p]<list.length?'var(--acc)':'var(--ok)'}"></div></div><span>${per[p]}/${list.length}</span></div>`).join('')}</div></div>`;
+}
+$('#przyklad').addEventListener('click',()=>{analiza(przyklad());toast('Wczytano przykładową zmianę nocną')});
+$('#druk').addEventListener('click',()=>window.print());
+$('#plik').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+ try{const wb=XLSX.read(await f.arrayBuffer());const raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false}).filter(r=>r.length>=4);
+  const rows=raw.filter(r=>/\d{1,2}:\d{2}/.test(r[1])).map(r=>({data:r[0],godz:String(r[1]).slice(0,5).padStart(5,'0'),kto:r[2],punkt:r[3]}));
+  if(!rows.length)throw 0;
+  PUNKTY.length=0;rows.forEach(r=>{if(!PUNKTY.includes(r.punkt))PUNKTY.push(r.punkt)});analiza(rows);toast('Wczytano '+rows.length+' odczytów')}catch(err){toast('Nie rozpoznano pliku. Kolumny: data, godzina, pracownik, punkt.')}});
+</script>
+</body>
+</html>
