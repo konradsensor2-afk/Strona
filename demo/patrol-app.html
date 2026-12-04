@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1224">
+<title>Patrol – aplikacja dla ochrony (demo)</title>
+<style>
+:root{--bg:#070d1c;--card:#111b33;--soft:#18243f;--line:#24324f;--ink:#e8eefb;--mut:#8b9ab5;--acc:#FF8A1F;--acc2:#FFB066;--blue:#3a7bff;--ok:#3fb950;--bad:#f85149;--warn:#f0b429}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:radial-gradient(900px 500px at 10% -10%,#16306b 0,transparent 60%),radial-gradient(700px 500px at 110% 10%,#3b1d06 0,transparent 55%),var(--bg);display:flex;justify-content:center}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{width:100%;max-width:480px;min-height:100%;display:flex;flex-direction:column;background:rgba(7,13,28,.6);border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.demo{background:#1a1205;color:var(--acc2);font-size:12px;padding:6px 12px;display:flex;gap:8px;align-items:center;border-bottom:1px solid #3a2a10}
+.demo b{color:#fff}.demo .sp{flex:1}.demo button{background:#2a1d08;border:1px solid #4a3410;color:var(--acc2);border-radius:6px;padding:2px 8px;cursor:pointer;font-size:12px}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);background:rgba(11,18,36,.85);backdrop-filter:blur(10px);position:sticky;top:0;z-index:5}
+.lg{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:19px;background:linear-gradient(145deg,#4f8cff,#1d47b3);box-shadow:0 4px 0 #0f2a70,0 8px 16px rgba(0,0,0,.4)}
+header h1{font-size:16px;margin:0;letter-spacing:.3px}header .who{font-size:12px;color:var(--mut)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok);margin-left:auto}
+main{flex:1;padding:12px 12px 86px;display:flex;flex-direction:column;gap:12px}
+.card{background:linear-gradient(160deg,rgba(24,36,63,.9),rgba(14,22,42,.92));border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 10px 24px rgba(0,0,0,.35)}
+h2{font-size:15px;margin:0 0 8px}h3{font-size:14px;margin:0 0 6px}
+.mut{color:var(--mut);font-size:12px}
+.row{display:flex;gap:8px;align-items:center}.row .grow{flex:1;min-width:0}
+.btn{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:active{transform:translateY(2px)}
+.btn.pri{background:linear-gradient(180deg,#FFA24A,#E86F0C);border:0;color:#1a0d00;box-shadow:0 4px 0 #8a3e05,0 8px 18px rgba(255,138,31,.25)}
+.btn.blue{background:linear-gradient(180deg,#3a7bff,#1d4fc4);border:0;color:#fff;box-shadow:0 4px 0 #0f2a70}
+.btn.red{background:transparent;border-color:#5a2a2a;color:#ff8b84}
+.btn.sm{padding:6px 10px;font-size:12px;border-radius:8px}
+.btn.wide{width:100%;padding:14px;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:22px;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.kpi span{font-size:11px;color:var(--mut)}
+.prog{height:10px;background:#0b1224;border-radius:10px;overflow:hidden;border:1px solid var(--line)}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--acc));transition:width .3s}
+.list{display:flex;flex-direction:column;gap:6px}
+.li{display:flex;align-items:center;gap:10px;background:rgba(10,17,34,.7);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.li .ic{font-size:18px;width:24px;text-align:center}
+.li.done{border-color:rgba(63,185,80,.45)}
+.pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.p-ok{background:rgba(63,185,80,.16);color:#7ee08a}.p-w{background:rgba(240,180,41,.15);color:#f5cf6b}.p-b{background:rgba(248,81,73,.16);color:#ff8b84}.p-i{background:rgba(58,123,255,.18);color:#9cc0ff}
+.nfc{display:grid;place-items:center;padding:18px 8px;gap:8px;text-align:center}
+.ring{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;font-size:42px;background:radial-gradient(circle,#1d3a7a 0,#0e1a36 70%);border:2px solid #2f5bd0;box-shadow:0 0 0 0 rgba(58,123,255,.5);animation:pulse 1.8s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 22px rgba(58,123,255,0)}100%{box-shadow:0 0 0 0 rgba(58,123,255,0)}}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#aab6cc;font-weight:600}
+input,select,textarea{background:#0b1224;border:1px solid #2c3b5c;border-radius:10px;padding:11px;font-size:15px;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,138,31,.18)}
+textarea{min-height:90px;resize:vertical}
+.form{display:flex;flex-direction:column;gap:10px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.shot{border:2px dashed #34466d;border-radius:12px;min-height:120px;display:grid;place-items:center;text-align:center;cursor:pointer;background:#0b1224;overflow:hidden;color:var(--mut);font-size:13px}
+.shot.ok{border-style:solid;border-color:var(--ok)}
+.shot img{width:100%;height:120px;object-fit:cover;display:block}
+.plate{display:inline-block;background:#f4f4f4;color:#111;border:2px solid #111;border-left:8px solid #1d4ed8;border-radius:5px;padding:0 6px;font:700 13px Consolas,monospace}
+.thumb{width:64px;height:48px;object-fit:cover;border-radius:6px;background:#0b1224}
+nav.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(9,15,30,.96);border-top:1px solid var(--line);backdrop-filter:blur(12px);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:9}
+nav.tabs button{background:none;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:4px;cursor:pointer;border-radius:10px}
+nav.tabs button i{font-style:normal;font-size:20px}
+nav.tabs button.on{color:#fff;background:rgba(255,138,31,.14)}
+nav.tabs button.on i{filter:drop-shadow(0 0 6px rgba(255,138,31,.7))}
+.bars .r{display:grid;grid-template-columns:92px 1fr 40px;gap:8px;align-items:center;font-size:12px;margin-bottom:6px}
+.bars .b{height:10px;border-radius:6px;background:linear-gradient(90deg,var(--blue),var(--acc))}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;display:flex;flex-direction:column;gap:6px;z-index:20;width:min(92vw,440px)}
+.t{background:#16213d;border:1px solid var(--line);border-left:4px solid var(--acc);padding:10px 12px;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.45);animation:tin .2s}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.65);display:grid;place-items:center;z-index:30;padding:14px}
+.mbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;width:100%;max-width:440px;max-height:88vh;overflow:auto}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="demo"><b>WERSJA DEMO</b><span>dane przykładowe · odczyt NFC symulowany</span><span class="sp"></span><button id="reset">Od nowa</button></div>
+ <header><div class="lg">🛡️</div><div><h1>Patrol</h1><div class="who" id="who"></div></div><span class="dot" title="Połączono"></span></header>
+ <main id="main"></main>
+</div>
+<nav class="tabs" id="tabs"></nav>
+<div id="toast"></div><div id="modal"></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const z=n=>String(n).padStart(2,'0'),hm=t=>{const d=new Date(t);return z(d.getHours())+':'+z(d.getMinutes())};
+const ymd=(t=Date.now())=>{const d=new Date(t);return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const KEY='patrol_demo_v1';
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+function toast(t){const d=document.createElement('div');d.className='t';d.textContent=t;const T=$('#toast');T.appendChild(d);while(T.children.length>2)T.firstChild.remove();setTimeout(()=>d.remove(),3200)}
+function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=1046;g.gain.value=.15;o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.12)}catch(e){}if(navigator.vibrate)navigator.vibrate(60)}
+function modal(h){$('#modal').innerHTML=`<div class="mbg"><div class="mbox">${h}<div style="margin-top:12px;text-align:right"><button class="btn" id="mx">Zamknij</button></div></div></div>`;$('#mx').onclick=()=>$('#modal').innerHTML='';$('.mbg').onclick=e=>{if(e.target.classList.contains('mbg'))$('#modal').innerHTML=''}}
+function car(rej,side){const c=document.createElement('canvas');c.width=480;c.height=300;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,300);gr.addColorStop(0,'#8fa6bd');gr.addColorStop(1,'#46505b');g.fillStyle=gr;g.fillRect(0,0,480,300);g.fillStyle='#2b3440';g.fillRect(0,230,480,70);g.fillStyle=side?'#b3261e':'#e8e8e8';g.beginPath();g.roundRect(70,90,340,130,26);g.fill();g.fillStyle='#1b2430';g.fillRect(110,105,260,50);g.fillStyle='#111';g.beginPath();g.arc(130,225,30,0,7);g.arc(350,225,30,0,7);g.fill();g.fillStyle='#fff';g.fillRect(180,175,120,30);g.fillStyle='#1d4ed8';g.fillRect(180,175,14,30);g.fillStyle='#111';g.font='bold 20px Consolas';g.fillText(rej,198,197);g.fillStyle='rgba(255,255,255,.85)';g.font='13px Arial';g.fillText((side?'TYŁ':'PRZÓD')+' · '+hm(Date.now()),12,22);return c.toDataURL('image/jpeg',.7)}
+function seed(){const now=Date.now(),H=36e5,M=6e4;
+ const P=['Brama główna','Portiernia – tył','Hala 1 – wschód','Hala 1 – zachód','Magazyn – rampa 2','Parking pracowniczy','Zbiornik gazu','Ogrodzenie – północ'].map((name,i)=>({id:'p'+i,name,tag:'04:'+(0xA1+i*7).toString(16).toUpperCase()+':5C:2F:'+(10+i)}));
+ const mk=(start,ok,who)=>({id:uid(),start,end:start+38*M,by:who,punkty:P.filter((p,i)=>i<ok).map((p,i)=>({pid:p.id,name:p.name,at:start+(i+1)*4*M,nfc:i!==3})),total:P.length});
+ return{user:'Tomasz Wrona',punkty:P,draft:null,patrole:[mk(now-7*H,8,'Tomasz Wrona'),mk(now-4*H,7,'Tomasz Wrona'),mk(now-1.5*H,8,'Tomasz Wrona')],
+  zdjecia:[{id:uid(),at:now-3*H,rej:'EL 33PK1',f1:car('EL 33PK1',0),f2:car('EL 33PK1',1),by:'Tomasz Wrona'},{id:uid(),at:now-50*M,rej:'LD 55210',f1:car('LD 55210',0),f2:car('LD 55210',1),by:'Tomasz Wrona'}],
+  zgl:[{id:uid(),at:now-5*H,typ:'Usterka',opis:'Nie świeci lampa przy rampie 2 – ciemno przy rozładunku.',by:'Tomasz Wrona',status:'przyjęte'},{id:uid(),at:now-2*H,typ:'Zdarzenie',opis:'Otwarta furtka przy ogrodzeniu północnym – zamknięta, brak śladów włamania.',by:'Tomasz Wrona',status:'wysłane'}]}}
+let D=load()||seed();save();
+let TAB='obchod',NFC=null;
+const TABS=[['obchod','🛡️','Obchód'],['zdjecia','📷','Zdjęcia'],['zgl','⚠️','Zgłoś'],['raport','📊','Raport'],['ustaw','⚙️','Punkty']];
+function render(){$('#who').textContent=D.user+' · zmiana dzienna';
+ $('#tabs').innerHTML=TABS.map(([k,i,t])=>`<button data-t="${k}" class="${k===TAB?'on':''}"><i>${i}</i>${t}</button>`).join('');
+ $$('#tabs button').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;render();scrollTo(0,0)});V[TAB]()}
+const V={};
+const todayP=()=>D.patrole.filter(p=>ymd(p.start)===ymd());
+V.obchod=()=>{const d=D.draft,P=D.punkty,n=d?d.punkty.length:0,T=todayP();
+ $('#main').innerHTML=`<div class="kpis"><div class="kpi"><b>${T.length}</b><span>obchody dziś</span></div><div class="kpi"><b>${T.length?Math.round(T.reduce((s,p)=>s+p.punkty.length/p.total,0)/T.length*100):0}%</b><span>kompletność</span></div><div class="kpi"><b>${D.zgl.filter(x=>ymd(x.at)===ymd()).length}</b><span>zgłoszenia</span></div></div>
+ ${d?`<div class="card"><div class="row"><h2 class="grow">Obchód w toku</h2><span class="pill p-i">od ${hm(d.start)}</span></div><div class="row" style="margin:6px 0 10px"><div class="prog grow"><i style="width:${P.length?n/P.length*100:0}%"></i></div><b>${n}/${P.length}</b></div>
+  <div class="nfc"><div class="ring">📶</div><b>Przyłóż telefon do tagu NFC</b><span class="mut">${NFC?'Czytnik NFC włączony':'W demo odczyt jest symulowany – kliknij przycisk poniżej'}</span><button class="btn blue" id="sym">📶 Symuluj odczyt następnego punktu</button></div>
+  <div class="list">${P.map(p=>{const h=d.punkty.find(x=>x.pid===p.id);return`<div class="li ${h?'done':''}"><span class="ic">${h?'✅':'⬜'}</span><div class="grow"><b>${esc(p.name)}</b><div class="mut">${h?'odbity '+hm(h.at)+(h.nfc?' · NFC':' · ręcznie'):'czeka'}</div></div>${h?'':`<button class="btn sm" data-man="${p.id}">✋ Ręcznie</button>`}</div>`}).join('')}</div>
+  <div class="row" style="margin-top:12px"><button class="btn red" id="anul">Anuluj</button><button class="btn pri grow" id="end">⏹ Zakończ i wyślij</button></div></div>`
+ :`<div class="card"><h2>Nowy obchód</h2><p class="mut" style="margin-top:0">Po rozpoczęciu przykładasz telefon do tagów NFC na punktach kontrolnych. Każdy odczyt zapisuje się z godziną, a po zakończeniu raport trafia do kierownika.</p><button class="btn pri wide" id="start">▶ Rozpocznij obchód</button></div>`}
+ <div class="card"><h3>Dzisiejsze obchody</h3><div class="list">${T.slice().sort((a,b)=>b.start-a.start).map(p=>`<div class="li" data-pv="${p.id}" style="cursor:pointer"><span class="ic">🛡️</span><div class="grow"><b>${hm(p.start)} – ${hm(p.end)}</b><div class="mut">${esc(p.by)}</div></div><span class="pill ${p.punkty.length>=p.total?'p-ok':'p-w'}">${p.punkty.length}/${p.total}</span></div>`).join('')||'<div class="mut">Brak</div>'}</div></div>`;
+ const hit=(p,nfc)=>{if(!D.draft||D.draft.punkty.some(x=>x.pid===p.id))return;D.draft.punkty.push({pid:p.id,name:p.name,at:Date.now(),nfc});save();beep();toast('✅ '+p.name);V.obchod()};
+ if($('#start'))$('#start').onclick=async()=>{D.draft={start:Date.now(),punkty:[]};save();await nfcOn(serial=>{const p=D.punkty.find(x=>x.tag.toUpperCase()===serial);p?hit(p,true):toast('Nieznany tag '+serial)});V.obchod()};
+ if($('#sym'))$('#sym').onclick=()=>{const p=D.punkty.find(q=>!D.draft.punkty.some(x=>x.pid===q.id));if(p)hit(p,true);else toast('Wszystkie punkty odbite – zakończ obchód')};
+ $$('[data-man]').forEach(b=>b.onclick=()=>hit(D.punkty.find(p=>p.id===b.dataset.man),false));
+ if($('#anul'))$('#anul').onclick=()=>{if(confirm('Anulować obchód?')){D.draft=null;save();V.obchod()}};
+ if($('#end'))$('#end').onclick=()=>{const d=D.draft;D.patrole.push({id:uid(),start:d.start,end:Date.now(),by:D.user,punkty:d.punkty,total:D.punkty.length});D.draft=null;save();toast(`📤 Obchód wysłany do kierownika (${d.punkty.length}/${D.punkty.length})`);V.obchod()};
+ $$('[data-pv]').forEach(r=>r.onclick=()=>pokazObchod(D.patrole.find(p=>p.id===r.dataset.pv)))};
+function pokazObchod(p){modal(`<h2>Obchód ${hm(p.start)} – ${hm(p.end)}</h2><div class="mut">${esc(p.by)} · ${p.punkty.length}/${p.total} punktów</div><div class="list" style="margin-top:10px">${p.punkty.map(x=>`<div class="li done"><span class="ic">✅</span><div class="grow">${esc(x.name)}</div><b>${hm(x.at)}</b><span class="mut">${x.nfc?'NFC':'ręcznie'}</span></div>`).join('')}${D.punkty.filter(q=>!p.punkty.some(x=>x.pid===q.id)).map(q=>`<div class="li"><span class="ic">❌</span><div class="grow">${esc(q.name)}</div><span class="pill p-b">pominięty</span></div>`).join('')}</div>`)}
+async function nfcOn(cb){if(!('NDEFReader'in window))return null;try{const r=new NDEFReader();await r.scan();r.onreading=e=>cb(String(e.serialNumber||'').toUpperCase());NFC=r;toast('📶 NFC włączone');return r}catch(e){return null}}
+let FOTO={};
+V.zdjecia=()=>{$('#main').innerHTML=`<div class="card"><h2>📷 Zdjęcia auta</h2><p class="mut" style="margin-top:0">Obowiązkowo przód i tył. Numer rejestracyjny możesz poprawić przed wysłaniem.</p>
+ <div class="shots"><div class="shot ${FOTO.f1?'ok':''}" id="s1">${FOTO.f1?`<img src="${FOTO.f1}">`:'📷<br><b>Przód</b>'}</div><div class="shot ${FOTO.f2?'ok':''}" id="s2">${FOTO.f2?`<img src="${FOTO.f2}">`:'📷<br><b>Tył</b>'}</div></div>
+ <input type="file" id="fi" accept="image/*" capture="environment" hidden>
+ <div class="form" style="margin-top:10px"><label>Numer rejestracyjny<input id="rej" value="${esc(FOTO.rej||'')}" placeholder="np. EL 12345" style="text-transform:uppercase"></label><button class="btn pri wide" id="wys" ${FOTO.f1&&FOTO.f2?'':'disabled style="opacity:.5"'}>📤 Wyślij zdjęcia</button><button class="btn sm" id="symF">🎬 Demo: zrób przykładowe zdjęcia</button></div></div>
+ <div class="card"><h3>Wysłane dziś</h3><div class="list">${D.zdjecia.filter(f=>ymd(f.at)===ymd()).sort((a,b)=>b.at-a.at).map(f=>`<div class="li"><img class="thumb" src="${f.f1}"><img class="thumb" src="${f.f2}"><div class="grow"><span class="plate">${esc(f.rej)}</span><div class="mut">${hm(f.at)} · ${esc(f.by)}</div></div></div>`).join('')||'<div class="mut">Brak</div>'}</div></div>`;
+ let side='f1';const fi=$('#fi');$('#s1').onclick=()=>{side='f1';fi.click()};$('#s2').onclick=()=>{side='f2';fi.click()};
+ fi.onchange=async()=>{const f=fi.files[0];if(!f)return;FOTO[side]=await small(f);FOTO.rej=$('#rej').value;fi.value='';V.zdjecia()};
+ $('#rej').oninput=e=>FOTO.rej=e.target.value;
+ $('#symF').onclick=()=>{const r=['EL','LD','WA','PO'][Math.floor(Math.random()*4)]+' '+Math.floor(10000+Math.random()*89999);FOTO={f1:car(r,0),f2:car(r,1),rej:r};V.zdjecia()};
+ $('#wys').onclick=()=>{if(!(FOTO.f1&&FOTO.f2))return;const rej=($('#rej').value||'').toUpperCase().trim();if(!rej)return toast('Wpisz numer rejestracyjny');D.zdjecia.push({id:uid(),at:Date.now(),rej,f1:FOTO.f1,f2:FOTO.f2,by:D.user});save();FOTO={};toast('📤 Zdjęcia '+rej+' wysłane');V.zdjecia()}};
+function small(f){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.7))};im.src=r.result};r.readAsDataURL(f)})}
+let ZF='';
+V.zgl=()=>{$('#main').innerHTML=`<div class="card"><h2>⚠️ Nowe zgłoszenie</h2><div class="form"><label>Rodzaj<select id="zt"><option>Usterka</option><option>Zdarzenie</option><option>Zagrożenie</option><option>Obce osoby / pojazd</option><option>Inne</option></select></label>
+ <label>Opis<textarea id="zo" placeholder="Co się stało, gdzie, kiedy…"></textarea></label>
+ <div class="row"><button class="btn" id="zf">📷 ${ZF?'Zmień zdjęcie':'Dodaj zdjęcie'}</button>${ZF?`<img class="thumb" src="${ZF}">`:''}<input type="file" id="zfi" accept="image/*" capture="environment" hidden></div>
+ <button class="btn pri wide" id="zw">📤 Wyślij zgłoszenie</button></div></div>
+ <div class="card"><h3>Moje zgłoszenia</h3><div class="list">${D.zgl.slice().sort((a,b)=>b.at-a.at).map(x=>`<div class="li" style="align-items:flex-start">${x.foto?`<img class="thumb" src="${x.foto}">`:'<span class="ic">📝</span>'}<div class="grow"><div class="row"><b class="grow">${esc(x.typ)}</b><span class="pill ${x.status==='przyjęte'?'p-ok':'p-i'}">${esc(x.status)}</span></div><div>${esc(x.opis)}</div><div class="mut">${ymd(x.at)===ymd()?'dziś':ymd(x.at)} ${hm(x.at)}</div></div></div>`).join('')}</div></div>`;
+ $('#zf').onclick=()=>$('#zfi').click();$('#zfi').onchange=async e=>{const f=e.target.files[0];if(f){const o=$('#zo').value;ZF=await small(f);V.zgl();$('#zo').value=o}};
+ $('#zw').onclick=()=>{const o=$('#zo').value.trim();if(!o)return toast('Opisz zgłoszenie');const x={id:uid(),at:Date.now(),typ:$('#zt').value,opis:o,foto:ZF,by:D.user,status:'wysłane'};D.zgl.push(x);ZF='';save();toast('📤 Zgłoszenie wysłane do kierownika');V.zgl();
+  setTimeout(()=>{x.status='przyjęte';save();if(TAB==='zgl')V.zgl();toast('✔ Kierownik przyjął zgłoszenie')},6000)}};
+V.raport=()=>{const T=todayP(),P=D.punkty;const cnt=P.map(p=>({p,n:T.filter(o=>o.punkty.some(x=>x.pid===p.id)).length}));const mx=Math.max(1,T.length);
+ $('#main').innerHTML=`<div class="card"><h2>📊 Raport dnia ${ymd()}</h2><div class="kpis"><div class="kpi"><b>${T.length}</b><span>obchody</span></div><div class="kpi"><b>${T.reduce((s,p)=>s+p.punkty.length,0)}</b><span>odbite punkty</span></div><div class="kpi"><b>${T.reduce((s,p)=>s+p.total-p.punkty.length,0)}</b><span>pominięte</span></div></div></div>
+ <div class="card"><h3>Punkty – ile razy odbite</h3><div class="bars">${cnt.map(({p,n})=>`<div class="r"><span>${esc(p.name)}</span><div class="b" style="width:${n/mx*100}%;${n<mx?'background:linear-gradient(90deg,#f0b429,#f85149)':''}"></div><b>${n}/${mx}</b></div>`).join('')}</div></div>
+ <div class="card"><h3>Obchody</h3><div class="list">${T.slice().sort((a,b)=>a.start-b.start).map(p=>`<div class="li" data-pv="${p.id}" style="cursor:pointer"><div class="grow"><b>${hm(p.start)} – ${hm(p.end)}</b> <span class="mut">· ${Math.round((p.end-p.start)/6e4)} min</span></div><span class="pill ${p.punkty.length>=p.total?'p-ok':'p-w'}">${p.punkty.length}/${p.total}</span></div>`).join('')||'<div class="mut">Brak</div>'}</div>
+ <div class="row" style="margin-top:10px"><button class="btn grow" id="csv">💾 Eksport CSV</button><button class="btn pri grow" id="send">📤 Wyślij raport</button></div></div>`;
+ $$('[data-pv]').forEach(r=>r.onclick=()=>pokazObchod(D.patrole.find(p=>p.id===r.dataset.pv)));
+ $('#csv').onclick=()=>{const rows=[['Data','Start','Koniec','Ochroniarz','Punkt','Godzina','Sposób']];T.forEach(p=>p.punkty.forEach(x=>rows.push([ymd(p.start),hm(p.start),hm(p.end),p.by,x.name,hm(x.at),x.nfc?'NFC':'ręcznie'])));const c='﻿'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='patrole_'+ymd()+'.csv';a.click()};
+ $('#send').onclick=()=>toast('📤 Raport dnia wysłany do kierownika (demo)')};
+V.ustaw=()=>{$('#main').innerHTML=`<div class="card"><h2>📍 Punkty kontrolne</h2><div class="list">${D.punkty.map((p,i)=>`<div class="li"><span class="ic">${i+1}</span><div class="grow"><b>${esc(p.name)}</b><div class="mut">Tag: ${esc(p.tag)}</div></div><button class="btn sm red" data-del="${p.id}">🗑</button></div>`).join('')}</div>
+ <div class="form" style="margin-top:12px"><label>Nazwa punktu<input id="pn" placeholder="np. Brama tylna"></label><label>Numer tagu NFC<input id="pt" placeholder="przyłóż tag albo wpisz"></label><div class="row"><button class="btn grow" id="rt">📶 Odczytaj tag</button><button class="btn pri grow" id="pa">+ Dodaj punkt</button></div></div></div>
+ <div class="card"><h3>👤 Ochroniarz</h3><div class="form"><label>Imię i nazwisko<input id="un" value="${esc(D.user)}"></label><button class="btn" id="us">Zapisz</button></div></div>`;
+ $$('[data-del]').forEach(b=>b.onclick=()=>{if(D.draft)return toast('Najpierw zakończ obchód');D.punkty=D.punkty.filter(p=>p.id!==b.dataset.del);save();V.ustaw()});
+ $('#rt').onclick=async()=>{const r=await nfcOn(s=>{$('#pt').value=s;toast('Odczytano tag '+s)});if(!r){$('#pt').value='04:'+Math.random().toString(16).slice(2,4).toUpperCase()+':7A:'+Math.random().toString(16).slice(2,4).toUpperCase()+':9B';toast('Demo: odczytano przykładowy tag')}};
+ $('#pa').onclick=()=>{const n=$('#pn').value.trim(),t=$('#pt').value.trim().toUpperCase();if(!n)return toast('Wpisz nazwę punktu');if(D.draft)return toast('Najpierw zakończ obchód');D.punkty.push({id:uid(),name:n,tag:t||'—'});save();toast('✔ Dodano punkt '+n);V.ustaw()};
+ $('#us').onclick=()=>{D.user=$('#un').value.trim()||D.user;save();render();toast('✔ Zapisano')}};
+$('#reset').onclick=()=>{if(confirm('Zacząć demo od nowa?')){D=seed();FOTO={};ZF='';save();TAB='obchod';render()}};
+render();
+</script>
+</body>
+</html>
