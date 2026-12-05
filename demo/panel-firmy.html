@@ -193,6 +193,98 @@ td.acts{white-space:nowrap;text-align:right}
 
 /* Supabase Auth */
 .authscreen{min-height:calc(100vh - 48px);display:grid;place-items:center;padding:22px;background:linear-gradient(135deg,#20252c,#343b44)}.authcard{width:min(420px,100%);background:#fff;border-radius:16px;padding:26px;box-shadow:0 20px 60px #0005}.authcard h2{margin:0 0 6px}.authcard p{color:#6b7280;line-height:1.5}.authcard form{display:grid;gap:12px;margin-top:18px}.authcard label{display:grid;gap:5px;font-weight:600}.authcard input{width:100%;padding:12px;border:1px solid #d1d5db;border-radius:8px}.authrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.authhint{font-size:12px;color:#6b7280;margin-top:12px}
+
+/* Ujednolicenie widoku i responsywności modułów */
+html{min-width:320px;min-height:100%;height:100%;overflow:hidden}
+body{min-width:320px;min-height:100dvh;height:100dvh;overflow:hidden}
+#app,.main,.content,.side{min-width:0;max-width:100%}
+#app{overflow:hidden}
+.main{overflow:hidden}
+.content{width:100%;overscroll-behavior:contain}
+.card,.tile,.pc,.folder,.li,.chat,.tbl{min-width:0;max-width:100%}
+.card{overflow-wrap:anywhere}
+.card img,.content img{max-width:100%;height:auto}
+.grid,.cols,.shots,.tiles,.pgrid,.czg{min-width:0}
+.grid>* ,.cols>* ,.shots>* ,.tiles>* ,.pgrid>*{min-width:0}
+.bar{min-width:0}
+.bar>*{max-width:100%}
+.q{min-width:min(200px,100%)}
+.tbl{overflow:auto;overscroll-behavior:contain}
+.tbl table{min-width:640px}
+table{max-width:100%}
+input,select,textarea,button{max-width:100%}
+textarea{resize:vertical}
+.pframe{min-width:0;max-width:100%;height:100%;min-height:0}
+#demobar{flex-wrap:wrap;min-width:0}
+#demobar>*{max-width:100%}
+#alarm{flex-wrap:wrap;min-width:0}
+.authscreen{min-height:100%;width:100%;overflow:auto}
+.authcard{max-width:min(430px,100%);min-width:0}
+@media(min-width:1200px){
+ .side{width:230px;padding:12px 9px}
+ .side button{padding:10px 12px}
+ .content{padding:18px 22px;gap:14px}
+ .card{padding:18px}
+ .strip{padding:12px 22px 0}
+ .grid{gap:14px 18px}
+}
+@media(max-width:780px){
+ html,body{height:100%;height:100dvh}
+ .top{height:auto;min-height:48px;flex-wrap:nowrap}
+ .logo{flex:none}
+ .roles{min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+ .who{flex:none}
+ #app{flex-direction:column;overflow:hidden}
+ .side{width:100%;max-width:100%;min-height:48px;max-height:62px;display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap;gap:3px;scrollbar-width:thin}
+ .side button{flex:none;min-height:38px}
+ .main{flex:1;min-height:0;width:100%;overflow:hidden}
+ .strip{padding:7px 8px 0;gap:6px}
+ .content{padding:9px;gap:9px}
+ .card{padding:12px;border-radius:10px}
+ .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+ .cols,.shots{grid-template-columns:minmax(0,1fr)}
+ .tiles{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+ .pgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+ .chlist{width:108px;min-width:90px}
+ .chat{min-height:280px}
+ .q{max-width:none;flex:1 1 160px}
+ .kp{max-width:100%}
+ .tbl{width:100%}
+ .actions{justify-content:stretch}
+ .actions .btn{flex:1 1 auto;justify-content:center}
+}
+@media(max-width:480px){
+ .top{gap:5px;padding:0 6px}
+ .sk{width:27px;height:27px}
+ .roles button{padding:5px 7px;font-size:11px}
+ .who{gap:4px}
+ .who button{font-size:11px}
+ .side{max-height:58px;padding:4px}
+ .side button{font-size:12px;padding:7px 8px}
+ .content{padding:7px;gap:8px}
+ .card{padding:10px}
+ h2{font-size:16px}
+ .grid{grid-template-columns:minmax(0,1fr)}
+ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tile{padding:9px}
+ .tile b{font-size:22px}
+ .seg{gap:6px}
+ .seg label{min-width:0}
+ .seg span{font-size:13px;padding:10px 6px}
+ .chlist{width:92px;min-width:82px}
+ .chin{gap:5px;padding:6px}
+ .m{max-width:94%}
+ .mbox{padding:14px}
+ .authscreen{padding:12px}
+ .authcard{padding:20px}
+}
+@media(max-width:360px){
+ .logo .nm{display:none}
+ .roles button{padding:5px 5px;font-size:10px}
+ .who span.nm{display:none}
+ .side button{font-size:11px;padding:6px}
+ .tiles{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
