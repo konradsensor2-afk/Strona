@@ -190,6 +190,9 @@ td.acts{white-space:nowrap;text-align:right}
 .doc .sig div{flex:1;border-top:1px solid #000;text-align:center;padding-top:4px;font-size:12px}
 .doc .sk{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .doc .pass{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+/* Supabase Auth */
+.authscreen{min-height:calc(100vh - 48px);display:grid;place-items:center;padding:22px;background:linear-gradient(135deg,#20252c,#343b44)}.authcard{width:min(420px,100%);background:#fff;border-radius:16px;padding:26px;box-shadow:0 20px 60px #0005}.authcard h2{margin:0 0 6px}.authcard p{color:#6b7280;line-height:1.5}.authcard form{display:grid;gap:12px;margin-top:18px}.authcard label{display:grid;gap:5px;font-weight:600}.authcard input{width:100%;padding:12px;border:1px solid #d1d5db;border-radius:8px}.authrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.authhint{font-size:12px;color:#6b7280;margin-top:12px}
 </style>
 </head>
 <body>
@@ -511,10 +514,39 @@ function poczta_(it, ust, sh, idx, v) {
   }
 }
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
 /* ====== pomocnicze ====== */
 const DEMO=/*DEMOFLAG*/true;const PX=DEMO?'demo_':'';
+const SB_URL='https://asuczudczefjjrubjxzh.supabase.co',SB_KEY='sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85';
+const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+let AUTH_USER=null,AUTH_PROFILE=null,AUTH_READY=false;
+function authScreen(message){
+ document.querySelector('header.top').style.display='none';
+ $('#app').innerHTML='<div class="authscreen"><div class="authcard"><div class="sk big">MS</div><h2>Logowanie do Menedżera stron</h2><p>Dostęp do aplikacji przez bezpieczne konto firmowe.</p><form id="authForm"><label>E-mail<input name="email" type="email" required autocomplete="username"></label><label>Hasło<input name="password" type="password" required minlength="6" autocomplete="current-password"></label><button class="btn pri wide" type="submit">Zaloguj się</button></form><div class="authrow"><button class="btn" id="authRegister" type="button">Utwórz konto</button><button class="btn" id="authReset" type="button">Nie pamiętam hasła</button></div><div class="authhint" id="authMsg"></div></div></div>';
+ $('#authMsg').textContent=message||'';
+ $('#authForm').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));$('#authMsg').textContent='Logowanie…';const {error}=await sb.auth.signInWithPassword({email:f.email.trim(),password:f.password});$('#authMsg').textContent=error?('Błąd logowania: '+error.message):'Logowanie poprawne…';};
+ $('#authRegister').onclick=async()=>{const email=$('#authForm').email.value.trim(),password=$('#authForm').password.value;if(!email||password.length<6)return $('#authMsg').textContent='Wpisz e-mail i hasło (minimum 6 znaków).';$('#authMsg').textContent='Tworzenie konta…';const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});$('#authMsg').textContent=error?error.message:(data.session?'Konto utworzone.':'Sprawdź pocztę i potwierdź adres e-mail, aby się zalogować.');};
+ $('#authReset').onclick=async()=>{const email=$('#authForm').email.value.trim();if(!email)return $('#authMsg').textContent='Wpisz adres e-mail.';const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});$('#authMsg').textContent=error?error.message:'Wysłaliśmy link do ustawienia nowego hasła, jeśli konto istnieje.';};
+}
+async function authApply(session){
+ AUTH_USER=session?.user||null;AUTH_PROFILE=null;
+ if(AUTH_USER){
+  const {data,error}=await sb.from('profiles').select('id,email,role').eq('id',AUTH_USER.id).maybeSingle();
+  if(error){authScreen('Nie udało się pobrać profilu: '+error.message);return}
+  AUTH_PROFILE=data;
+  if(!AUTH_PROFILE){authScreen('Brak profilu konta. Skontaktuj się z administratorem.');return}
+  const role=AUTH_PROFILE.role==='manager'?'manager':'awizacje';ROLE=role;
+  const u={id:AUTH_USER.id,col:'user',role,name:AUTH_USER.user_metadata?.full_name||AUTH_USER.email.split('@')[0],email:AUTH_USER.email,login:AUTH_USER.email,approved:true,blocked:false,at:Date.now(),updated:Date.now()};
+  DB.items[u.id]=u;SESS[role]=u.id;jset(LS_SESS,SESS);jset(PX+'skn_role',ROLE);save();
+  document.querySelector('header.top').style.display='';
+  if(role==='manager'&&!all('dzial').length)DEPTS.forEach(n=>put('dzial',{name:n,kier:'',email:'',approved:false}));
+  render();notify();
+ }else authScreen();
+}
+sb.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>authApply(session),0)});
+
 const LS=PX+'skn_db_v1',LS_CFG=PX+'skn_cfg_v1',LS_SESS=PX+'skn_sess_v1',LS_SEEN=PX+'skn_seen_v1';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -604,7 +636,7 @@ function renderRoles(){const S=DB.items['ustawienia']||{};$('#brand').innerHTML=
  const rs=[...Object.entries(BUILTIN),...livePages().map(p=>['p:'+p.id,(p.icon||'🧩')+' '+p.name])];
  $('#roles').innerHTML=rs.map(([k,t])=>`<button data-r="${esc(k)}" class="${k===ROLE?'on':''}">${esc(t)}</button>`).join('');
  $$('#roles button').forEach(b=>b.onclick=()=>{if(ROLE===b.dataset.r)return;ROLE=b.dataset.r;closeModal();render();notify()})}
-function render(){if(!ROLE_NAME[ROLE]&&!livePages().some(p=>'p:'+p.id===ROLE))ROLE='awizacje';jset(PX+'skn_role',ROLE);renderRoles();const u=me();
+function render(){if(!AUTH_READY||!AUTH_USER){authScreen();return}if(AUTH_PROFILE?.role!=='manager'&&ROLE==='manager')ROLE='awizacje';if(!ROLE_NAME[ROLE]&&!livePages().some(p=>'p:'+p.id===ROLE))ROLE='awizacje';jset(PX+'skn_role',ROLE);renderRoles();const u=me();
  $('#who').innerHTML=u?`<span class="nm">${esc(u.name)}</span> <button data-act="logout">Wyloguj</button>`:'';
  if(!u)return renderLogin();renderShell()}
 function renderShell(){if(!VIEW[ROLE])VIEW[ROLE]=NAV[rk()][0][0];const v=VIEW[ROLE];$('#app').innerHTML=`<nav class="side">${navFor().map(([k,i,t])=>`<button data-v="${k}" class="${k===v?'on':''}"><span>${i}</span>${t}<span class="badge" id="b_${k}"></span></button>`).join('')}</nav><div class="main"><div class="strip" id="strip"></div><section class="content" id="content"></section></div>`;
@@ -730,7 +762,7 @@ function awizDoc(a){return`<div class="doc"><div class="dh"><div class="sk big">
 /* ====== akcje (kliknięcia) ====== */
 const ACT={
  close:()=>closeModal(),
- logout:()=>{const id=SESS[ROLE];if(ROLE==='manager')for(const k in SESS)if(SESS[k]===id)delete SESS[k];delete SESS[ROLE];jset(LS_SESS,SESS);if(NFC){try{NFC.abort()}catch(e){}NFC=null}render()},
+ logout:async()=>{if(NFC){try{NFC.abort()}catch(e){}NFC=null}await sb.auth.signOut();AUTH_USER=null;AUTH_PROFILE=null;render()},
  toReg:()=>renderLogin('reg'),asMgr:()=>{SESS[ROLE]=SESS.manager;jset(LS_SESS,SESS);render();notify()},toLog:()=>renderLogin('log'),srv:()=>srvModal(),
  gs:()=>download('Code.gs',$('#gscode').textContent.trim(),'text/plain;charset=utf-8',false),
  view:id=>podglad(id),
@@ -1119,7 +1151,7 @@ const VIEWS={
 if(window.SKN_SERVER&&!CFG.url){CFG={url:SKN_SERVER.url,key:CFG.key||'',own:1};jset(LS_CFG,CFG)}
 window.addEventListener('storage',e=>{if(e.key===LS){DB=jget(LS,{items:{},srv:0});if(!DB.items)DB.items={};liveRefresh();notify()}});
 (async()=>{if(DEMO){await demoSeed();demoMagSeed();demoBar();demoSched();setTimeout(demoTick,2500)}
-render();notify();
+AUTH_READY=true;const {data:{session}}=await sb.auth.getSession();await authApply(session);notify();
 sync().then(ch=>{if(ch){if(!me())render();liveRefresh();notify()}});
 setInterval(async()=>{const ch=await sync();if(ch)liveRefresh();notify();alarmSound()},15000)})();
 </script>
